@@ -78,6 +78,11 @@
 ### F64 · Licenças compatíveis
 **Como provar:** `npx license-checker --summary`; fontes e imagens com licença de uso comercial guardada.
 
+### F184 · Contas dos provedores com 2FA, tokens revisados
+**O risco:** quem toma a conta do provedor (git, hospedagem, banco, DNS/CDN, e-mail, pagamento) não precisa de nenhuma falha no teu app: troca o DNS, lê o banco, publica outro código.
+**Como provar:** a tela de segurança de cada conta, datada, mostrando 2FA ativo (de preferência exigido na organização). Na lista de tokens de API: escopo mínimo e "último uso" recente; token parado há mais de 90 dias ou com permissões demais é achado.
+**Como consertar:** 2FA por aplicativo ou chave física em todas; códigos de recuperação guardados fora do e-mail; tokens velhos revogados, os vivos com escopo por zona/projeto (F58) e expiração.
+
 ## G · Infra, TLS, DNS, e-mail
 
 ### G65 · HTTPS/TLS em tudo
@@ -99,3 +104,13 @@
 ### G70 · Recursos de "otimização" da CDN conferidos um a um
 **O risco:** "ligar tudo" injeta script (100–300 ms do anti-bot), quebra JS (rocket loader) ou bloqueia integrações (anti-bot barrando o POST server-side de um parceiro).
 **Como provar:** para cada recurso ligado, medir no **navegador real** (Network/Performance) com e sem.
+
+### G182 · A borda não é contornável
+**O risco:** o WAF, o rate limit e as regras da CDN protegem `meusite.com`, mas `meusite.vercel.app` (ou `*.pages.dev`, ou o IP da origem) responde igual, sem nenhuma delas.
+**Como provar:** `curl -I` no domínio do provedor → redirect para o domínio protegido (ou 403), não 200. E escreva o que **não** passa pela borda por desenho (ex.: a API do Supabase, chamada direto pelo navegador): para esses, a proteção é a do próprio serviço (rate limit do Auth, RLS, limites do plano).
+**Como consertar:** redirect do domínio do provedor por host (`vercel.json` com `has: host`), ou regra do firewall do provedor; origem própria aceitando só os IPs da CDN (ou Authenticated Origin Pulls).
+
+### G183 · Cache não serve resposta privada
+**O risco:** uma regra "cache everything" ou um `Cache-Control: public` numa rota autenticada entrega o extrato de um cliente para o próximo que pedir a mesma URL.
+**Como provar:** nas rotas autenticadas e nas que devolvem dado financeiro, o cabeçalho de cache da CDN diz `BYPASS`/`DYNAMIC` (`cf-cache-status`, `x-vercel-cache`) e a resposta traz `Cache-Control: private, no-store`. Duas contas de teste pedindo a mesma URL recebem corpos diferentes.
+**Como consertar:** `no-store` na resposta; regra de cache só para caminhos estáticos versionados (`/assets/*`).

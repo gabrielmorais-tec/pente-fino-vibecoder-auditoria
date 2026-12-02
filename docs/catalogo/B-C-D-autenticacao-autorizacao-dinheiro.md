@@ -49,6 +49,7 @@
 **O risco:** tabela nova nasce aberta para a chave pública.
 **Como provar:** `select relname from pg_class … where not relrowsecurity` (query em `docs/03`).
 **Como consertar:** RLS em toda tabela; sem policy = deny total, **documentado** com `comment on table`.
+**Limites da prova:** "RLS ligada" não prova isolamento. Só marque ✅ depois de uma chamada autenticada, com dois usuários de teste, mostrar o acesso permitido aos próprios dados e negado aos do outro (A2, A15).
 
 ### C30 · `SECURITY DEFINER` com `search_path` fixo
 **O risco:** função privilegiada que pode ser enganada por um schema malicioso.
@@ -84,6 +85,17 @@
 **O risco:** o invasor apaga o próprio rastro; ou o log vira mais um lugar de vazamento.
 **Como provar:** tente UPDATE/DELETE na tabela de log (negado) e amostre 20 linhas procurando dado pessoal.
 **Como consertar:** trigger que nega UPDATE/DELETE, ou sem grant; log de IDs e contagens, não de nomes e documentos.
+
+### C180 · Superfície exposta da API inventariada
+**O risco:** RLS nas tabelas não cobre o resto do que a chave pública alcança: outros schemas expostos, views sem `security_invoker`, a API GraphQL e funções de extensão. No Supabase, `net.http_post` (pg_net) executável por `anon` vira SSRF e spam a partir do teu banco se o schema `net` for exposto.
+**Como provar:** liste os schemas expostos (configuração da API) e peça cada outro com o cabeçalho `Accept-Profile: <schema>` usando a chave pública → recusado. `select has_function_privilege('anon', p.oid, 'EXECUTE') from pg_proc p` nos schemas de extensão → false, ou justificado por escrito. Views: `reloptions` com `security_invoker=true` ou sem grant para `anon`/`authenticated`.
+**Como consertar:** exponha só `public` (e o que for necessário); `revoke execute` das funções de extensão para `anon`/`authenticated` depois de medir quem as chama; GraphQL desligado se não for usado.
+**Fontes:** [Securing your API](https://supabase.com/docs/guides/api/securing-your-api) · [Database Linter](https://supabase.com/docs/guides/database/database-linter).
+
+### C181 · Claim editável pelo usuário nunca decide permissão
+**O risco:** a policy confere `auth.jwt() -> 'user_metadata' ->> 'role'`, e o próprio usuário muda o metadata com `updateUser` e vira admin ou troca de tenant.
+**Como provar:** grep em policies e funções por `user_metadata`/`raw_user_meta_data`; onde aparecer, prove que o valor não decide permissão. Como usuário de teste, altere o próprio metadata → nenhuma permissão muda.
+**Como consertar:** papel, tenant e plano em `app_metadata` (só o servidor escreve) ou em tabela própria com RLS.
 
 ## D · Dinheiro `[PAG]`
 

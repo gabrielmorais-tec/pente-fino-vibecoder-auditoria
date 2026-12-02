@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 · 02/12/2026
+- **5 pontos novos (184):** C180 superfície exposta da API (schemas, views, GraphQL, funções de extensão como `net.http_post`), C181 claim editável pelo usuário nunca decide permissão, G182 borda não contornável (`*.vercel.app` e cia.), G183 cache não serve resposta privada, F184 2FA em toda conta de provedor e tokens revisados.
+- C29: "RLS ligada" não é prova de isolamento; só a chamada com dois usuários fecha.
+- Pacote novo de Cloudflare; pacote Supabase com superfície exposta, metadata e fontes oficiais; fontes oficiais de Supabase, Cloudflare e pagamentos nas referências.
+- Lição de campo: três das quatro contas que controlavam a produção estavam sem 2FA.
+
 ## 1.1.0 · 02/12/2026
 Revisão a partir de uma leitura crítica externa do 1.0.
 - **Limite do produto explícito:** auditoria guiada com evidência; não é pentest, certificação, PCI nem parecer jurídico (README, SKILL, relatório).

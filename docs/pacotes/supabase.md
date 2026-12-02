@@ -14,5 +14,12 @@
 | 8 | Backup fora da máquina pessoal + restauração ensaiada | H74, H75, H79 | o arquivo do último backup, a data, e o ensaio de restauração registrado |
 | 9 | Registro de acesso de 6 meses (Brasil, PJ) | K124 | `auth.audit_log_entries` pode estar vazio: meça, não assuma |
 | 10 | Advisors triados, não zerados na marra | N146 | a triagem com justificativa escrita |
+| 11 | Superfície exposta: schemas da API, views, GraphQL, funções de extensão (`net.http_post`) | C180 | `Accept-Profile` em cada schema não exposto → recusado; `has_function_privilege('anon', …)` nas extensões |
+| 12 | `user_metadata` nunca decide papel ou tenant | C181 | grep em policies e funções; o usuário muda o próprio metadata → nada muda |
+| 13 | 2FA na conta da Supabase (e exigido na organização) | F184 | a tela Account → Security, datada |
+
+**A regra que mais pesa:** "RLS ligada" não é prova. Só marque o isolamento como ✅ depois de uma chamada autenticada, com dois usuários de teste, mostrar o permitido e o negado (C29).
+
+**Fontes oficiais:** [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Database Linter](https://supabase.com/docs/guides/database/database-linter) · [Securing your API](https://supabase.com/docs/guides/api/securing-your-api) · [Edge Functions: secrets](https://supabase.com/docs/guides/functions/secrets) · [CLI](https://supabase.com/docs/reference/cli/introduction) ([supabase/cli](https://github.com/supabase/cli): banco local, migrations e `supabase test db`, que roda pgTAP).
 
 **Ferramenta:** [pgTAP](https://github.com/theory/pgtap) para transformar 2–4 em teste que roda no CI contra um banco local criado do `supabase db dump` (schema) do vivo.

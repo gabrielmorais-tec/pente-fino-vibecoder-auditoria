@@ -38,4 +38,9 @@ Nenhuma delas certifica nada. Elas transformam alguns pontos em verificação re
 | [Promptfoo](https://github.com/promptfoo/promptfoo) | staging | A10, A177–A179, Q163, Q165–Q166 | uma rodada verde não é garantia; repita a cada mudança de prompt |
 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | CI, no repositório | F61, F63, N148 | avalia práticas do repo, não o app |
 
+## 3. Fontes oficiais da stack de referência
+- **Supabase:** [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Database Linter](https://supabase.com/docs/guides/database/database-linter) · [Securing your API](https://supabase.com/docs/guides/api/securing-your-api) · [Edge Functions: secrets](https://supabase.com/docs/guides/functions/secrets) · [CLI](https://supabase.com/docs/reference/cli/introduction). Repositórios do produto: [supabase/supabase](https://github.com/supabase/supabase), [supabase/cli](https://github.com/supabase/cli), [supabase/auth](https://github.com/supabase/auth), [supabase/postgres](https://github.com/supabase/postgres), [supabase/edge-runtime](https://github.com/supabase/edge-runtime): servem para entender o comportamento da plataforma, não para auditar o teu projeto.
+- **Cloudflare:** [cloudflare-docs](https://github.com/cloudflare/cloudflare-docs) · [workers-sdk](https://github.com/cloudflare/workers-sdk) · [terraform-provider-cloudflare](https://github.com/cloudflare/terraform-provider-cloudflare).
+- **Pagamentos:** [OWASP Payment Gateway Integration Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Payment_Gateway_Integration_Cheat_Sheet.html) · [WSTG: Test Payment Functionality](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/10-Test-Payment-Functionality).
+
 Confira a licença de cada projeto antes de copiar trechos; aqui só há links e adaptação de ideias.

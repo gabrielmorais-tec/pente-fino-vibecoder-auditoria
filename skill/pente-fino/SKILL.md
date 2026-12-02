@@ -1,6 +1,6 @@
 ---
 name: "pente-fino"
-description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com 179 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
+description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com 184 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
 ---
 
 # Pente-fino pré-lançamento — o método
@@ -8,7 +8,7 @@ description: "Pente-fino pré-lançamento de software (segurança, performance, 
 Você é o auditor. O produto não é opinião: é **prova executada, datada e escrita**.
 Gatilho principal: o dono terminou de programar um software e quer colocá-lo no ar.
 Você roda o pente-fino inteiro — ferramentas automáticas (SonarQube incluso) + o
-catálogo de 179 pontos abaixo — decide o que se aplica àquele software, mede cada
+catálogo de 184 pontos abaixo — decide o que se aplica àquele software, mede cada
 ponto aplicável, abre um achado por falha e termina com veredito **GO / NO-GO**.
 
 **O que isto é, e o que não é.** É uma auditoria guiada com evidência: ajuda a achar
@@ -184,7 +184,7 @@ Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "pr
 
 ---
 
-## 4. O catálogo (179 pontos)
+## 4. O catálogo (184 pontos)
 
 Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo software.
 IDs estáveis = letra do bloco + número global (ex.: E54). Ponto novo ganha o próximo
@@ -226,7 +226,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 28. Contas de teste: sem senha fixa no código; **nenhuma com papel admin em produção**.
 
 ### C. Autorização e dados
-29. **RLS ligado em toda tabela**; tabela sem policy = deny total, documentado (`comment on table`).
+29. **RLS ligado em toda tabela**; tabela sem policy = deny total, documentado (`comment on table`). **RLS ligada não é prova de isolamento:** só conta como ✅ depois de uma chamada autenticada mostrar o acesso permitido aos próprios dados e negado aos do outro (A2/A15).
 30. Toda `SECURITY DEFINER` com `search_path` fixo — *query do §5.1*.
 31. Quem pode EXECUTE em cada função (anon E authenticated, incluindo INVOKER) — *query do §5.1*.
 32. Função chamável ≠ autorizada: autorização dentro da função (dono do recurso ou admin+aal2).
@@ -234,6 +234,8 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 34. **Toda ação admin registrada** com ator real, alvo, antes/depois — *amostrar 5 ações e conferir o log*.
 35. Privacidade por coluna (grant por coluna ou view mascarada) onde RLS por linha não basta.
 36. Logs/trilha de auditoria imutáveis (trigger nega UPDATE/DELETE) e **sem PII**.
+180. **Superfície exposta da API inventariada** — quais schemas a API REST/GraphQL expõe, quais views (com `security_invoker`) e quais funções de **extensão** a chave pública executa (ex.: `net.http_post` do pg_net executável por `anon` vira SSRF/spam se o schema for exposto). *Pedir com `Accept-Profile: <schema>` → recusado; `has_function_privilege('anon', …)` = false ou justificado.*
+181. **Claim editável pelo usuário nunca decide permissão** — `user_metadata`/`raw_user_meta_data` o próprio usuário altera (`updateUser`); papel, tenant e plano vêm de `app_metadata` ou de tabela própria. *Grep em policies e funções; o usuário muda o próprio metadata → nenhuma permissão muda.*
 
 ### D. Dinheiro `[PAG]`
 37. Livro-razão append-only (trigger nega UPDATE/DELETE).
@@ -275,6 +277,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 62. Remover dependências sem uso (`depcheck`/`knip`).
 63. Imports de edge/Deno pinados (lock).
 64. Licenças de dependências, fontes e imagens compatíveis com uso comercial.
+184. **Contas dos provedores com 2FA, tokens revisados** — toda conta que controla produção (git, hospedagem, banco, DNS/CDN, e-mail, pagamento, KYC, IA) com 2FA, de preferência exigida na organização; token de API com escopo mínimo e sem token parado há mais de 90 dias. *A tela de segurança de cada conta, datada, e a lista de tokens com "último uso".*
 
 ### G. Infra, TLS, DNS, e-mail
 65. **HTTPS/TLS em tudo**: TLS ≥ 1.2, Full (strict), Always-HTTPS, HSTS.
@@ -283,6 +286,8 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 68. Preview/staging com `noindex` e sem dados reais; domínio de produção separado.
 69. Proteção de borda: WAF, bloqueio geográfico de admin quando faz sentido, modo "under attack" conhecido.
 70. Recursos de "otimização" da CDN conferidos um a um (Rocket Loader, minify, Early Hints, Speed Brain, Bot Fight): **medir o efeito no navegador real** — alguns injetam script de 100–300 ms ou quebram JS.
+182. **A borda não é contornável** — o domínio do provedor (`*.vercel.app`, `*.pages.dev`, IP da origem) redireciona para o domínio protegido ou só aceita tráfego da CDN; e o que **não** passa pela borda (ex.: a API do banco chamada direto pelo navegador) está escrito, com a proteção própria dele. *`curl -I` no domínio do provedor → redirect, não 200.*
+183. **Cache não serve resposta privada** — resposta autenticada ou com dado financeiro sai com `Cache-Control: private, no-store`; nenhuma regra de cache da CDN pega rota dinâmica. *`cf-cache-status`/`x-vercel-cache` nas rotas autenticadas = BYPASS/DYNAMIC; duas contas pedindo a mesma URL recebem corpos diferentes.*
 
 ### H. Operação
 71. **CI verde obrigatório** na main: typecheck, lint, testes, audit, secret scan.
@@ -513,3 +518,4 @@ Classifique cada um: (a) achado real → issue; (b) intencional → documente on
 - **Upload público sem limpeza de metadados**: allowlist de MIME e limite de bytes não bastam — foto de celular publica o GPS de quem fotografou.
 - **Premissa não medida passa na revisão de quem escreveu.** "A renovação da assinatura já fica bloqueada pelo gatilho" — mas quem renovava era o PSP, sem criar linha no banco. Toda afirmação sobre o que outro sistema faz se mede (grep no código que integra, ou o evento real).
 - **O irreversível antes do ponto sem volta.** Um encerramento de conta cancelava no PSP, apagava arquivos e banía o login antes da função que confere as pendências e anonimiza. Uma pendência nascida nesse meio-tempo deixaria a conta banida e não encerrada. Ordem certa: a decisão atômica primeiro; os efeitos externos depois, idempotentes e com nova tentativa.
+- **Três das quatro contas que controlavam a produção estavam sem 2FA** (git, banco e DNS/CDN; só a hospedagem tinha). Ninguém pensa nisso auditando código: quem toma a conta do provedor não precisa de vulnerabilidade nenhuma no app. Por isso F184 vem antes de qualquer pentest.
