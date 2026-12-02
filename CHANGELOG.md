@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 · 02/12/2026
+- Pacote de pagamentos: os 7 critérios que mais se esquecem (reserva atômica antes do provedor, valor/moeda/referência/loja na confirmação, soma dos estornos parciais, cartão fora do backend, autenticação de webhook por provedor, erro do provedor no log, seeds).
+- Modelo de evidência: documento que contradiz o vivo é achado; revisão só do repositório classifica em confirmado no código / documentado mas não provado / contraditório / não verificado.
+
 ## 1.2.0 · 02/12/2026
 - **5 pontos novos (184):** C180 superfície exposta da API (schemas, views, GraphQL, funções de extensão como `net.http_post`), C181 claim editável pelo usuário nunca decide permissão, G182 borda não contornável (`*.vercel.app` e cia.), G183 cache não serve resposta privada, F184 2FA em toda conta de provedor e tokens revisados.
 - C29: "RLS ligada" não é prova de isolamento; só a chamada com dois usuários fecha.

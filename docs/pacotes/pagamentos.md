@@ -17,6 +17,15 @@
 | **Cartão** | D44, D176 | Luhn no corpo cru → 422; varredura no banco = 0; página de escopo PCI validada com o provedor |
 | **Teste × real** | D42, B28 | cobrança de teste marcada como paga → a função de crédito recusa |
 
+## Os critérios que fecham (os mais esquecidos)
+1. **Reserva atômica antes da chamada externa:** a cobrança/pedido muda de estado no banco (com lock ou transição condicional) **antes** de chamar o provedor; duas chamadas concorrentes → uma cobrança só, inclusive com timeout depois do aceite (D174).
+2. **Confirmação confere valor, moeda, referência e loja/conta**, não só o status, em **cada** adapter de provedor (D41).
+3. **Estorno parcial soma:** os anteriores + o novo ≤ o pago, sob concorrência, com lock na cobrança (D172).
+4. **Cartão nunca atravessa o teu backend:** tokenização ou campo hospedado do provedor; se PAN/CVV chegam ao servidor, procure-os em logs, filas, erros, traces e gravações de requisição (D44, D176).
+5. **Webhook por provedor:** uma tabela com o método de autenticação de cada um; sem assinatura → o corpo é só gatilho, com rate limit, e o corpo cru não é guardado (ou é, com expurgo e acesso restrito) (E46, D41).
+6. **Erro do provedor não vaza:** a exceção não embute o JSON de resposta do provedor (pode ter dado pessoal); cliente recebe mensagem estável, log recebe campos permitidos + id de correlação (E49).
+7. **Seeds e credenciais de demonstração:** o seed recusa rodar em produção, não imprime senha/TOTP e não tem credencial utilizável fora do local (B28, F57).
+
 ## A bateria de testes (adaptada do OWASP)
 Em **local ou staging**, um teste automatizado por caso. Esperado em todos: recusado ou sem efeito.
 - **Carrinho e valor (A4, A5, A20):** quantidade negativa e decimal; parâmetro duplicado (`quantity=5&quantity=4`); `price`/`amount` injetado no corpo; total 0 e 0,01 (existe valor mínimo?); moeda trocada mantendo o número; doação ou campo opcional negativo.

@@ -161,6 +161,10 @@ Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "pr
   ou local, para ponto que depende de config de produção, é ◐ até medir lá.
 - ❔ não verificado é resposta honesta (faltou acesso, ambiente ou tempo) e aparece
   no placar — nunca vira ✅ por omissão.
+- **Documento que contradiz o vivo é achado** (🟡): a próxima pessoa — ou IA — decide
+  pelo documento. Revisão só do repositório sem acesso ao ambiente classifica cada item
+  como *confirmado no código*, *documentado mas não provado no ambiente*,
+  *contraditório* ou *não verificado* — e quem tem acesso mede antes de agir.
 
 ---
 
