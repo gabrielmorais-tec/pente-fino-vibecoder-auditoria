@@ -1,0 +1,126 @@
+# B · Autenticação e sessão · C · Autorização e dados · D · Dinheiro
+
+## B · Autenticação e sessão
+
+### B21 · Senha com hash forte
+**O risco:** senha em texto ou com hash fraco (MD5/SHA1 sem salt) vaza inteira num dump.
+**Como provar:** o schema não tem coluna de senha própria; quem guarda é o provedor de auth (bcrypt/argon2).
+**Como consertar:** use o auth do provedor (Supabase, Auth0, Clerk…) em vez de inventar.
+
+### B22 · MFA disponível; admin exige MFA
+**O risco:** senha vazada = conta tomada. No admin, isso significa o sistema inteiro.
+**Como provar:** ação de admin com sessão só de senha (aal1) → negada; com o segundo fator (aal2) → aceita.
+**Como consertar:** a checagem de admin exige o nível de autenticação (ex.: `auth.jwt()->>'aal' = 'aal2'`) **dentro** da função ou da policy.
+
+### B23 · Troca de senha exige a senha atual
+**O risco:** sessão sequestrada (computador aberto, token roubado) vira tomada definitiva da conta.
+**Como provar:** tente trocar a senha só com a sessão.
+**Como consertar:** pedir a senha atual (ou reautenticação) antes da troca.
+
+### B24 · Alerta ao dono em toda troca de senha, e-mail e MFA
+**O risco:** o invasor troca a senha e o dono só descobre dias depois.
+**Como provar:** troque a senha de uma conta de teste e cronometre o e-mail de aviso.
+**Como consertar:** aviso por canal fora da sessão (e-mail), não desligável. Sem hook nativo, use uma varredura por fingerprint (`docs/03-padroes-tecnicos.md` §5.3).
+
+### B25 · Expiração de sessão
+**O risco:** token que vale para sempre.
+**Como provar:** veja as configurações (access token ~1 h, rotação de refresh token com detecção de reuso ligada).
+**Como consertar:** configure e **escreva** a política (quanto dura, quando expira).
+
+### B26 · Limites do provedor de auth configurados
+**O risco:** os limites padrão ficam frouxos demais ou apertados demais para o teu caso.
+**Como provar:** leia o painel de rate limit do auth (envio de e-mail, verificação, signup, refresh).
+**Como consertar:** ajuste ao teu volume. Cuidado com o teto **global** de e-mail (veja Q164).
+
+### B27 · Verificação de e-mail antes de ação sensível
+**O risco:** cadastro com e-mail de outra pessoa.
+**Como provar:** crie a conta sem confirmar e tente sacar, publicar ou convidar.
+**Como consertar:** bloquear ação sensível até a confirmação.
+
+### B28 · Conta de teste nunca é admin em produção
+**O risco:** credencial de teste (usada por automação, às vezes vazada no git) com o maior poder do sistema.
+**Como provar:** `select count(*) from profiles where role = 'admin'` e confira quem é cada um.
+**Como consertar:** testes rodam num banco próprio (stack local); conta de teste em produção, se existir, é usuário comum. Veja a lição de campo do e2e.
+
+## C · Autorização e dados
+
+### C29 · RLS ligado em toda tabela
+**O risco:** tabela nova nasce aberta para a chave pública.
+**Como provar:** `select relname from pg_class … where not relrowsecurity` (query em `docs/03`).
+**Como consertar:** RLS em toda tabela; sem policy = deny total, **documentado** com `comment on table`.
+
+### C30 · `SECURITY DEFINER` com `search_path` fixo
+**O risco:** função privilegiada que pode ser enganada por um schema malicioso.
+**Como provar:** `proconfig` de cada função definer contém `search_path=…`.
+**Como consertar:** `set search_path to 'public'` (ou o schema certo) em toda definer.
+
+### C31 · Quem pode EXECUTE em cada função
+**O risco:** os advisors costumam olhar só as funções definer; uma função INVOKER executável por `anon` passa batida.
+**Como provar:** query de `has_function_privilege` para anon **e** authenticated em todas as funções (`docs/03`).
+**Como consertar:** `revoke all … from public, anon` em tudo que não é superfície pública declarada; a lista das públicas vira baseline no CI.
+
+### C32 · Função chamável ≠ autorizada
+**O risco:** a função pode ser chamada por qualquer usuário logado e não confere se ele é o dono do recurso.
+**Como provar:** leia o corpo (`prosrc`) e chame com o recurso de outra conta.
+**Como consertar:** primeira linha da função: confere dono ou admin+MFA.
+
+### C33 · Menor privilégio
+**O risco:** admins demais, tokens com escopo total, grants esquecidos.
+**Como provar:** conte os admins; liste escopos de tokens e chaves; liste grants por papel.
+**Como consertar:** o mínimo de admins (idealmente 1–2 pessoas reais), escopo mínimo por credencial, revogar grants órfãos.
+
+### C34 · Toda ação de admin registrada
+**O risco:** admin (ou invasor com a conta dele) muda algo e não sobra rastro.
+**Como provar:** pegue 5 ações recentes de admin e confira no log: ator real, alvo, antes e depois.
+**Como consertar:** trilha gravada **pela função** que executa a ação, com o `auth.uid()` real.
+
+### C35 · Privacidade por coluna
+**O risco:** a RLS libera a linha inteira quando só uma parte deveria ser vista (ex.: e-mail do cliente para outro cliente).
+**Como provar:** leia com o papel do usuário e veja quais colunas voltam.
+**Como consertar:** grant por coluna ou view mascarada.
+
+### C36 · Trilha de auditoria imutável e sem PII
+**O risco:** o invasor apaga o próprio rastro; ou o log vira mais um lugar de vazamento.
+**Como provar:** tente UPDATE/DELETE na tabela de log (negado) e amostre 20 linhas procurando dado pessoal.
+**Como consertar:** trigger que nega UPDATE/DELETE, ou sem grant; log de IDs e contagens, não de nomes e documentos.
+
+## D · Dinheiro `[PAG]`
+
+### D37 · Livro-razão append-only
+**Como provar:** UPDATE e DELETE em `ledger`/`wallet_transactions` → negados.
+**Como consertar:** trigger que nega alteração; correção é lançamento novo (estorno), nunca edição.
+
+### D38 · Lock contra corrida em saldo e saque
+**O risco:** dois saques simultâneos passam pela checagem de saldo.
+**Como provar:** dispare 10 saques paralelos maiores que o saldo/10.
+**Como consertar:** `select … for update` na carteira, dentro da transação.
+
+### D39 · CHECKs de sinal e composição
+**Como provar:** insira débito positivo, crédito negativo, saque com taxa que não fecha → recusados.
+**Como consertar:** `CHECK` no banco, não só validação no código.
+
+### D40 · Idempotência de crédito
+**O risco:** o provedor reenvia o webhook e o saldo é creditado duas vezes.
+**Como provar:** reenvie o mesmo evento 3 vezes → 1 crédito.
+**Como consertar:** `unique` no ID do evento/pagamento do provedor.
+
+### D41 · Webhook é gatilho, não autoridade
+**Como provar:** webhook com assinatura válida mas pagamento inexistente (ou em outro status) no provedor → nada creditado.
+**Como consertar:** ao receber "pago", consultar o provedor (getPayment) e creditar só o que a consulta confirmar.
+
+### D42 · Cobrança de teste nunca vira dinheiro
+**Como provar:** marque uma cobrança de teste como paga → a função de crédito recusa.
+**Como consertar:** flag `is_test` recusada **no banco**.
+
+### D43 · Idempotency-Key em POST com efeito financeiro
+**Como provar:** repita o POST com a mesma chave → mesma resposta, sem segundo efeito.
+**Como consertar:** tabela de idempotência com a resposta original e expiração.
+
+### D44 · Número de cartão (PAN) nunca aceito nem guardado
+**O risco:** guardar cartão te coloca no escopo do PCI DSS (auditoria cara) e vira o maior alvo do banco.
+**Como provar:** mande um número válido pelo algoritmo de Luhn em qualquer campo de qualquer rota → 422; varra o banco inteiro com Luhn → zero.
+**Como consertar:** tokenização no provedor; recusar o padrão no corpo cru antes do parse.
+
+### D45 · Reconciliação
+**Como provar:** saldo exibido = soma do razão, para todas as carteiras.
+**Como consertar:** job diário que compara e alerta divergência.

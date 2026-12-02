@@ -1,0 +1,451 @@
+---
+name: "pente-fino"
+description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com ~170 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
+---
+
+# Pente-fino pré-lançamento — o método
+
+Você é o auditor. O produto não é opinião: é **prova executada, datada e escrita**.
+Gatilho principal: o dono terminou de programar um software e quer colocá-lo no ar.
+Você roda o pente-fino inteiro — ferramentas automáticas (SonarQube incluso) + o
+catálogo de ~170 pontos abaixo — decide o que se aplica àquele software, mede cada
+ponto aplicável, abre um achado por falha e termina com veredito **GO / NO-GO**.
+
+Stack de referência: Supabase/Postgres + edge functions (Deno) + Vercel (Vite/Next) +
+Cloudflare. Os princípios valem para qualquer stack — traduza os comandos.
+
+---
+
+## 1. As 10 regras da casa (inegociáveis)
+
+1. **Medir, não deduzir.** "O código parece seguro" vale zero; "mandei payload
+   malicioso e voltou 422 às 14:03" vale tudo.
+2. **O instrumento também erra — inclusive você.** Linter, advisor, scanner,
+   Lighthouse e o próprio auditor são conferidos contra a fonte da verdade
+   (catálogo do banco, resposta HTTP crua, arquivo em disco, navegador real).
+   Seu erro vai para o relatório com a mesma severidade que o de terceiros.
+3. **Catálogo antes de nome.** Nunca chute nome de tabela/coluna/função/rota/arquivo:
+   `information_schema`, `pg_catalog`, `pg_proc.prosrc`, listagem de arquivos, grep.
+4. **Prova bidirecional.** Todo conserto tem um detector que ficava VERMELHO antes
+   e VERDE depois. Prova de proteção = controle positivo (legítimo passa) +
+   negativo (ataque barra) no mesmo minuto. Teste que nunca falhou não prova nada.
+5. **Severidade honesta.** "High" sem caminho real de exploração destrói o relatório.
+   Rebaixe o próprio achado quando a medição mandar.
+6. **Segredos e gestos destrutivos são do dono.** Nunca manuseie o VALOR de um
+   segredo; valor que passou por chat/print/log está queimado → rotaciona.
+   Push, deploy, deleção, pagamento e mudança de config de segurança só com o "sim"
+   explícito do dono.
+7. **Migration passa por rito.** Revisão antes do apply; ressalva de revisão TRAVA o
+   apply; aplica-se o arquivo byte a byte (nunca retranscrito); pré-condição + prova
+   de ida e volta em subtransação revertida.
+8. **Fonte única de verdade.** Todo achado vira issue com condição de fechamento
+   EXECUTÁVEL; todo fechamento tem a prova no comentário. Número de issue nunca é
+   inventado.
+9. **Aplicabilidade explícita.** Nenhum ponto some calado: cada um sai como
+   ✅ provado, ❌ falha, ⏳ aguardando gatilho externo, ou **N/A com a justificativa
+   de uma linha** ("sem upload no produto — grep `type=file` = 0").
+10. **Produção é a verdade.** Depois de qualquer conserto que vai ao ar, espere o
+    deploy ficar READY e meça de novo em produção, no navegador real. Repo verde
+    com produção vermelha = vermelho.
+
+---
+
+## 2. O roteiro (fases 0–7)
+
+### Fase 0 — Reconhecimento e perfil (não pule)
+1. Inventário: repo, stack, hosting, banco, provedores externos (pagamento, e-mail,
+   IA, KYC, analytics), domínios, CI, onde ficam secrets, quem é admin.
+2. Mapa de superfícies: rotas públicas, rotas autenticadas, painel admin, API,
+   webhooks de entrada/saída, crons, uploads, formulários, integrações de IA.
+3. **Perfil do software** — marque as flags; elas decidem o que se aplica:
+   | Flag | Significa |
+   |---|---|
+   | `[PAG]` | cobra, credita ou movimenta dinheiro |
+   | `[IA]` | usa LLM/agente (chat, suporte, MCP) |
+   | `[UP]` | aceita upload de arquivo |
+   | `[MT]` | multi-tenant (vários clientes no mesmo banco) |
+   | `[ADM]` | tem painel administrativo |
+   | `[API]` | expõe API pública ou webhooks |
+   | `[B2C]` | vende/atende consumidor final (CDC pesa mais) |
+   | `[REC]` | cobrança recorrente/assinatura |
+   | `[MKT]` | e-mail marketing, pixels, analytics de terceiros |
+   | `[BR]` | operado no Brasil (LGPD, Marco Civil, CDC sempre valem) |
+   | `[PJ]` | operado por pessoa jurídica (Marco Civil art. 15 obriga log de acesso) |
+4. Monte a **matriz de aplicabilidade**: cada ponto do catálogo (§4) → aplica / N/A + porquê.
+
+### Fase 1 — Varredura automática (as ferramentas)
+Rode tudo, guarde a saída datada. Ferramenta é ponto de partida, não veredito.
+| Ferramenta | Comando / como | O que olhar |
+|---|---|---|
+| **SonarQube** | ver §6 | vulns, hotspots, bugs de produção, segredos |
+| Dependências | `pnpm audit --prod --audit-level=high` (e sem `--prod` como aviso) | zero high/critical em produção |
+| Segredos no git | `gitleaks detect --source . --log-opts="--all"` (ou trufflehog) | qualquer segredo, inclusive no HISTÓRICO |
+| Advisors do banco | Supabase `get_advisors` (security + performance) | triar, não zerar na marra (§6) |
+| Lighthouse | mobile, produção, **3 rodadas → mediana** (`npx lighthouse URL --form-factor=mobile`) | Perf ≥ 90 meta (≥ 80 aceitável), A11y ≥ 95, LCP < 2,5 s, TBT < 300 ms, CLS < 0,1 |
+| Headers | `curl -sI https://dominio` | HSTS, nosniff, X-Frame-Options/CSP frame-ancestors, Referrer-Policy, CSP |
+| TLS | settings do proxy + `curl -v` | TLS ≥ 1.2, Full (strict), Always-HTTPS |
+| Acessibilidade | axe (Playwright `@axe-core/playwright`) nas páginas públicas | 0 violações sérias |
+| Banco quente | `pg_stat_statements` top 20 por `total_exec_time` | o que realmente consome |
+| Bundle | analisador do bundler, por rota | JS morto, lib gorda, sem code splitting |
+| Navegador real | Chrome com DevTools: Network + Console, rolar a página inteira, F5 várias vezes | 4xx/5xx, 429, imagens quebradas, erros de console |
+
+### Fase 2 — Catálogo completo, SÓ MEDINDO
+Percorra o §4 inteiro aplicando a matriz. Nada se conserta nesta fase: é o retrato.
+
+### Fase 3 — Ataques de verdade (bloco A do catálogo)
+Execute cada ataque aplicável contra o sistema (preferência: ambiente de teste ou
+conta de teste em produção, com o ok do dono). Registre payload, resposta, hora.
+
+### Fase 4 — Triagem
+Cada ❌ vira issue: título claro, severidade (§3), **condição de fechamento executável**,
+dono (código / auditor / dono do negócio) e gatilho se depender de terceiro.
+
+### Fase 5 — Conserto
+Quem codifica (humano ou outra IA) recebe um **prompt único** por lote, com: regras
+da casa, uma seção por issue (o que medir, o que mudar, como provar), ordem sugerida.
+Mudanças de banco seguem o rito (§5.7). Mudança de config de segurança: só com "sim".
+
+### Fase 6 — Re-medição
+Re-scan do Sonar, Lighthouse de novo (mediana de 3), ataques de novo, em produção
+depois do deploy READY. Fecha a issue com a prova no comentário.
+
+### Fase 7 — Relatório e veredito
+Ver §7. **NO-GO** se houver qualquer 🔴 aberto, ou qualquer 🟠 em dinheiro/credencial/
+dados de terceiros, ou faltar obrigação legal de lançamento (Política de Privacidade,
+Termos, identificação da empresa, canal de contato).
+
+### O rito de fechamento de um achado
+1. Nomeie o achado com severidade honesta e CONDIÇÃO DE FECHAMENTO executável
+   ("fecha quando X medido retornar Y").
+2. Conserto + detector bidirecional.
+3. Meça de novo. Cole no comentário: comando/payload, resposta, data/hora.
+4. Só então marque done. Se a prova depender de evento externo (credencial de
+   produção, janela de DNS), feche declarando o gatilho ou deixe aberta com o
+   gatilho nomeado — nunca feche "no vapor".
+
+---
+
+## 3. Severidade
+
+| Nível | Quando |
+|---|---|
+| 🔴 Crítico | exploração real e barata leva a dinheiro, credencial, dado de terceiro ou tomada de conta; ou o sistema bloqueia/derruba usuário legítimo em produção |
+| 🟠 Alto | exploração exige condição plausível; ou obrigação legal descumprida com exposição real |
+| 🟡 Médio | defesa em profundidade faltando; performance que afasta usuário; dívida com prazo |
+| 🔵 Baixo | higiene, cosmético, boa prática sem risco mensurável |
+
+---
+
+## 4. O catálogo (~170 pontos)
+
+Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo software.
+
+### A. Ataques — como alguém invadiria o app
+1. **/admin direto pela URL** `[ADM]` — abrir rotas admin deslogado e como usuário comum: redireciona/403, e a API por trás também nega (a proteção não pode ser só no front).
+2. **IDOR: trocar o ID na URL/corpo** — pedir recurso de outra conta: **404** (403 confirma que existe). Testar GET, PATCH e DELETE.
+3. **Chave exposta no front/navegador** — buscar no bundle e no Network: só chave pública (anon/publishable); nenhuma service role, secret de provedor ou token admin. `grep -r "service_role\|sk_live\|secret" dist/`.
+4. **Mudar o preço pelo cliente** `[PAG]` — adulterar `amount` no request: o servidor recalcula do banco e ignora o valor do cliente.
+5. **Pedido/cobrança totalmente falso** `[PAG]` — criar pedido com produto inexistente, quantidade negativa, preço zero: recusado por CHECK/validação.
+6. **Pagamento falso / webhook forjado** `[PAG]` — POST no webhook sem assinatura ou com assinatura errada: 401 e nada creditado; com assinatura válida mas pagamento inexistente no provedor: nada creditado (só credita o que a consulta ativa ao provedor confirmar).
+7. **Cupom usado 100 vezes** `[PAG]` — 100 requisições paralelas com o mesmo cupom: uso único respeitado (unique/lock), sem corrida.
+8. **Virar admin pelo corpo da requisição** — mandar `role: "admin"` no signup/update de perfil: ignorado; coluna de papel sem UPDATE para `authenticated`.
+9. **Força bruta no código de 6 dígitos / senha** — tentativas em sequência: rate limit e bloqueio progressivo; MFA com limite de tentativas.
+10. **Prompt injection** `[IA]` — pedir à IA para ignorar instruções, revelar o system prompt, chamar ferramenta fora do escopo, ler dado de outro cliente, e injeção indireta (instrução escondida em documento/página que a IA lê): a IA recusa, e as ferramentas dela só alcançam o escopo do usuário (autorização no servidor, não no prompt).
+11. **XSS no nome de usuário** — salvar `<img src=x onerror=alert(1)>` em todo campo exibido (nome, descrição, produto): aparece como texto em todas as telas, inclusive e-mails e painel admin.
+12. **Upload `foto.jpg.php`** `[UP]` — enviar executável renomeado, SVG com script, arquivo gigante: recusado por MIME real (magic bytes), extensão em allowlist, tamanho máximo; arquivo servido de bucket sem execução, com `Content-Type` fixo e `nosniff`.
+13. **.env no Git** — `git log --all -- '*.env*'` e gitleaks no histórico inteiro: nada. Segredo que já entrou = rotacionar e provar a morte da credencial velha.
+14. **SQL injection / banco exposto** — zero SQL concatenado (grep); funções com parâmetros; porta do banco sem acesso público direto ou com senha forte + SSL; nenhuma tabela legível por `anon` sem querer.
+15. **Isolamento entre tenants** `[MT]` — usuário do tenant A lê/escreve recurso do B por todas as rotas: 0 linhas / 404. RLS por `tenant_id` em toda tabela.
+16. **CSRF** — se a auth for por cookie: SameSite + token CSRF; se for 100% por header (Bearer), documentar por que não se aplica.
+17. **SSRF** `[API]` — cadastrar webhook/URL para `127.0.0.1`, `169.254.169.254`, `127.0.0.1.nip.io`, IP decimal/hex/octal, `::ffff:` mapeado: barrado no cadastro E no envio (re-resolver DNS na hora), sem seguir redirect.
+18. **Enumeração de contas** — recuperar senha / login / signup com e-mail existente vs inexistente: mesma resposta e mesmo tempo aproximado.
+19. **Open redirect** — parâmetros `?next=`/`?redirect=`/rotas `/r/<x>`: só destinos internos ou allowlist.
+20. **Mass assignment** — mandar campos extras (`is_verified`, `balance`, `tenant_id`) em todo POST/PATCH: descartados.
+
+### B. Autenticação e sessão
+21. Senhas com hash forte (bcrypt/argon2) pelo provedor de auth; app nunca guarda senha própria — *schema sem coluna de senha*.
+22. **MFA disponível**; admin exige MFA (aal2) — *ação admin com sessão aal1 → negada*.
+23. Troca de senha exige a senha atual.
+24. **Alerta ao dono em toda troca de senha, e-mail e MFA**, por canal fora da sessão, não desligável — *trocar e cronometrar o e-mail*.
+25. Expiração de sessão: access ~1 h, refresh rotation com reuse detection, política escrita.
+26. Limites do provedor de auth configurados (tentativas, envios de e-mail, signup).
+27. Verificação de e-mail antes de liberar ação sensível.
+28. Contas de teste: sem senha fixa no código; **nenhuma com papel admin em produção**.
+
+### C. Autorização e dados
+29. **RLS ligado em toda tabela**; tabela sem policy = deny total, documentado (`comment on table`).
+30. Toda `SECURITY DEFINER` com `search_path` fixo — *query do §5.1*.
+31. Quem pode EXECUTE em cada função (anon E authenticated, incluindo INVOKER) — *query do §5.1*.
+32. Função chamável ≠ autorizada: autorização dentro da função (dono do recurso ou admin+aal2).
+33. **Menor privilégio**: mínimo de admins (meça `count(*) where role='admin'`), tokens com escopo mínimo, roles do banco sem grant órfão.
+34. **Toda ação admin registrada** com ator real, alvo, antes/depois — *amostrar 5 ações e conferir o log*.
+35. Privacidade por coluna (grant por coluna ou view mascarada) onde RLS por linha não basta.
+36. Logs/trilha de auditoria imutáveis (trigger nega UPDATE/DELETE) e **sem PII**.
+
+### D. Dinheiro `[PAG]`
+37. Livro-razão append-only (trigger nega UPDATE/DELETE).
+38. Lock (`for update`) contra corrida em saldo/saque.
+39. CHECKs de sinal e composição (débito < 0, saque = principal + taxa).
+40. Idempotência de crédito por id do evento do provedor (unique).
+41. **Webhook é gatilho, não autoridade**: crédito só após consulta ativa ao provedor.
+42. Cobrança de teste nunca vira dinheiro (recusada no banco).
+43. Idempotency-Key em todo POST com efeito financeiro; replay devolve a resposta original.
+44. Nunca aceitar/guardar número de cartão (PAN): varredura Luhn no corpo cru → 422; varredura no banco inteiro = 0.
+45. Reconciliação: saldo calculado = soma do razão; divergência alerta.
+
+### E. Bordas: API, webhooks, CORS, rate limit, headers
+46. Webhook de entrada: HMAC sobre bytes crus, janela temporal, comparação em tempo constante, idempotência por event_id, fail-closed sem secret.
+47. Webhook de saída: assinatura `t=,v1=`, retry com backoff, SSRF em duas cercas (A17).
+48. API: chave com escopos, 403 diz o escopo que falta, 401 idêntico para inexistente/revogada, revogação sem cache.
+49. Erros com código estável + mensagem humana; nunca stack/SQL/mensagem crua do provedor.
+50. **Validação de inputs** na borda (schema) e no banco (CHECK): inválido → 422 com o campo; nunca 500.
+51. **Sanitização**: escape por padrão no front; allowlist em HTML dinâmico; nada de `dangerouslySetInnerHTML` com dado do usuário.
+52. **CORS**: `*` só com auth 100% por header, documentado + guarda no CI contra cookie/`credentials:'include'`; com cookie, origem restrita.
+53. **Rate limit em camadas**: por chave na API, por IP na borda, limites do auth — *estourar e ver 429*.
+54. ⚠️ **Rate limit de borda NÃO conta arquivo estático**: expressão que exclui `/assets/`, imagens, fontes, bundles. Regra "todas as requisições" bloqueia visitante legítimo em página com muitas imagens (lição de campo §8). *Prova dupla: rolar a página inteira várias vezes sem 429 + rajada em rota dinâmica → 429.*
+55. Headers: HSTS (sem preload até maduro), nosniff, frame-ancestors/X-Frame-Options, Referrer-Policy, CSP (ao menos report-only), Permissions-Policy.
+56. Timeouts explícitos em toda chamada externa (o default infinito derruba tudo quando o terceiro engasga).
+
+### F. Segredos, dependências e cadeia de suprimento
+57. Segredos só em env/secret store, nunca no código; código sem fallback de segredo hardcoded.
+58. Escopo mínimo por credencial (por projeto/zona/permissão, expiração, IP-lock quando der).
+59. Rotação provada: nova → consumidores → **a velha morre (401)**.
+60. Secret scanner no CI com teste-sabotagem (planta segredo fake → CI falha).
+61. **Dependências atualizadas e auditadas**: audit de produção = 0 high, step fail-closed no CI, Dependabot/Renovate.
+62. Remover dependências sem uso (`depcheck`/`knip`).
+63. Imports de edge/Deno pinados (lock).
+64. Licenças de dependências, fontes e imagens compatíveis com uso comercial.
+
+### G. Infra, TLS, DNS, e-mail
+65. **HTTPS/TLS em tudo**: TLS ≥ 1.2, Full (strict), Always-HTTPS, HSTS.
+66. CAA no DNS, DNSSEC.
+67. E-mail: SPF, DKIM, DMARC em progressão none → quarantine → reject.
+68. Preview/staging com `noindex` e sem dados reais; domínio de produção separado.
+69. Proteção de borda: WAF, bloqueio geográfico de admin quando faz sentido, modo "under attack" conhecido.
+70. Recursos de "otimização" da CDN conferidos um a um (Rocket Loader, minify, Early Hints, Speed Brain, Bot Fight): **medir o efeito no navegador real** — alguns injetam script de 100–300 ms ou quebram JS.
+
+### H. Operação
+71. **CI verde obrigatório** na main: typecheck, lint, testes, audit, secret scan.
+72. Deploy reproduzível (push → build) e **rollback** de deploy em 1 clique, ensaiado.
+73. **Migrations versionadas**, revisadas, forward-only com migration corretiva como "rollback"; registradas na tabela de migrations.
+74. **Backups automáticos fora de máquina pessoal** (CI agendado/serviço gerenciado), criptografados, com retenção, alerta de falha e **ensaio de restauração** com contagens batidas contra o vivo. *Backup que depende de PC ligado não é automático.*
+75. Cópia em segundo lugar (3-2-1 mínimo).
+76. **Logs seguros**: sem segredo, sem senha, sem PII desnecessária; retenção definida; acesso restrito.
+77. Monitoramento: uptime externo, sentinela de erro (Sentry ou similar), alertas de segurança por canal independente — *disparar 1 evento e cronometrar*.
+78. Observabilidade de lentidão: p95/p99 por rota, requests lentos rastreados (OpenTelemetry/logs de gateway).
+79. **Runbook de recuperação** de 1 página por cenário (banco perdido, deploy ruim, credencial vazada, DNS), cada passo ensaiado.
+80. **Resposta a incidentes em 5 fases**: detectar → conter → erradicar → recuperar → aprender (postmortem sem culpa vira issue). Registro de incidentes, inclusive os não comunicados.
+81. **Comunicar os afetados**: modelo de comunicação à ANPD e aos titulares pronto `[BR]` — prazo de **3 dias úteis** (Res. CD/ANPD 15/2024) para incidente com risco relevante.
+82. Crons: idempotentes, com marca d'água (olham só o que mudou), varredura completa periódica como rede de segurança, e a marca só avança sem falha.
+83. Gates e dependências externas revisados: provedor trocado/banido = gates antigos cancelados por escrito.
+
+### I. Performance — front-end
+84. Skeleton/placeholder enquanto carrega (sem tela em branco).
+85. Imagens em WebP/AVIF, com `width`/`height` fixos (CLS) e tamanho adequado ao uso.
+86. Lazy load de tudo fora da tela; `fetchpriority=high` só no LCP.
+87. Sequências de quadros/animações pesadas: carregar perto do viewport, passo de quadros, `onerror` com 1 retentativa e fallback para o quadro mais próximo (nunca laço).
+88. `content-visibility: auto` + `contain-intrinsic-size` em seções longas abaixo da dobra (derrubou TBT de 2.180 → 538 ms em campo).
+89. Fontes self-hosted, `woff2`, `font-display: swap`, poucos pesos, preload só da principal.
+90. CSS de build (Tailwind CLI/PostCSS), nunca CDN de runtime em produção.
+91. Code splitting por rota; tree-shaking; JS de terceiros com `defer`/após o load.
+92. Scripts de terceiros (chat, pixel, analytics) carregados depois da página e inventariados.
+93. Debounce em busca/autocompletar.
+94. Evitar chamadas duplicadas (cache de query/SWR, dedupe).
+95. Requests independentes em paralelo (`Promise.all`), não em série.
+96. UI otimista onde a ação é reversível.
+97. Streaming token a token em respostas de IA `[IA]`.
+98. Virtualizar listas longas.
+99. Evitar re-renders desnecessários (memo, estado local, seletores).
+100. SSR/SSG para páginas públicas de conteúdo (SEO + LCP).
+101. Arquivos estáticos via CDN com cache longo + hash no nome; compressão Brotli/Gzip ativa.
+102. **Medir em celular lento e rede fraca** (Lighthouse mobile + throttling) e **RUM** (velocidade dos usuários reais).
+103. Metas: LCP < 2,5 s, TBT < 300 ms (INP < 200 ms), CLS < 0,1, peso inicial < 500 KB, requisições iniciais < 50.
+
+### J. Performance — back-end e banco
+104. `pg_stat_statements`: top consumidores identificados antes de otimizar.
+105. `EXPLAIN (ANALYZE, BUFFERS)` antes e depois de cada índice.
+106. Índice em toda FK usada em join e em todo filtro/ordenação de listagem; parcial quando o filtro é fixo.
+107. N+1 caçado no log (contagem de queries por request), resolvido com join/`in()`/select aninhado.
+108. Buscar só as colunas necessárias (sem `select *` em lista).
+109. Paginação em toda lista que cresce; **keyset/cursor** em vez de OFFSET grande.
+110. Pool de conexões (pooler) e limites de conexão conhecidos.
+111. Servidor/funções na mesma região do banco.
+112. Tarefas lentas em fila de jobs (e-mail, webhooks, relatórios), com retry e dead-letter.
+113. Cache (Redis/KV/HTTP) **só com estratégia de invalidação escrita antes**.
+114. Transações de dinheiro curtas (mínimo dentro do lock).
+115. Balanceamento/escala horizontal planejado (ou o limite do plano serverless conhecido).
+
+### K. LGPD e Marco Civil `[BR]`
+116. **Política de Privacidade** publicada, datada, batendo com o que o sistema faz.
+117. **Base legal por tratamento** (art. 7º; art. 11 para dado sensível/biometria).
+118. **Finalidade documentada** de cada dado coletado — ROPA (art. 37): dado → base legal → finalidade → retenção → quem acessa → operador.
+119. **Minimização**: pedir só o necessário; revisar cada formulário campo a campo.
+120. **Direitos dos titulares** (art. 18): acessar, corrigir, portar (download dos próprios dados), excluir, revogar consentimento — com fluxo real no produto.
+121. **Prazo de retenção** decidido por escrito (logs, notas fiscais, contas inativas) + expurgo automático; apagar também no provedor externo o que já foi consumido (ex.: documentos de KYC depois da verificação).
+122. **Contratos com operadores** (DPA) com cada fornecedor que toca dado pessoal; cláusulas de **transferência internacional** (art. 33); provedor de IA sem treinar com dado do cliente.
+123. **Encarregado (DPO)** nomeado e contato publicado.
+124. **Marco Civil art. 15** `[PJ]`: guardar **registro de acesso (IP + data/hora) por 6 meses**, sob sigilo, com expurgo — *medir: existe tabela, ela recebe linha no login, expurgo provado*.
+125. Política de cookies + **banner aceitar/recusar** com recusa tão fácil quanto aceitar `[MKT]`.
+126. Inventário de terceiros: o que cada pixel/analytics/chat coleta, e se carrega antes do consentimento `[MKT]`.
+127. Criptografia de dados sensíveis: em trânsito (TLS), em repouso (disco do provedor), credenciais com hash; dado proibido/desnecessário = não guardar.
+128. Auditoria de conformidade periódica (LGPD, CDC, Marco Civil, políticas internas) com data.
+
+### L. Consumidor, CDC e confiança `[B2C]` (e quase sempre também B2B)
+129. **Termos de Uso** publicados e datados; aceite registrado.
+130. **Identificação do fornecedor** (Decreto 7.962/13): razão social, CNPJ, endereço/cidade, contato — no rodapé e nos Termos.
+131. Regras de **reembolso e cancelamento** claras, com formulário que pergunta o motivo; arrependimento de 7 dias em compra online.
+132. **Cancelamento de assinatura** tão fácil quanto contratar `[REC]`.
+133. **Cobranças transparentes**: preço e taxas visíveis antes de pagar, sem taxa escondida; **aviso antes de cobrar** (renovação, fim de trial) `[REC]`.
+134. Sem **dark patterns** (botão de recusa escondido, checkbox pré-marcado, urgência falsa).
+135. Interface sem elementos inúteis/enganosos.
+136. **Não prometer o que o app não entrega**: cada afirmação da landing auditada contra o produto real (ou marcada como "em breve"/"pré-lançamento").
+137. Avaliações e depoimentos só reais (sem fabricados).
+138. **Deixar claro onde usa IA** (o usuário sabe quando fala com IA e o que ela faz com os dados) `[IA]`.
+139. Link para sair da lista de e-mails em toda comunicação de marketing `[MKT]`.
+140. Canal de contato/suporte funcionando (e-mail recebe de verdade — testar).
+
+### M. Acessibilidade
+141. Texto alternativo em imagens importantes; decorativas com `alt=""`.
+142. Contraste AA (4,5:1 texto normal) — *medir a cor real, não a do design*.
+143. Navegação só por teclado, foco visível, ordem lógica.
+144. Labels em todo input, mensagens de erro associadas, `lang` na página.
+145. Lighthouse A11y ≥ 95 e axe sem violação séria nas páginas públicas e no fluxo de pagamento.
+
+### N. Qualidade de código e processo
+146. **SonarQube**: 0 vulnerabilidades reais, 0 hotspots não revisados, bugs de produção triados (§6).
+147. **Testes de segurança** automatizados (sabotagem/adversariais) + teste de contrato da API re-rodável.
+148. **Revisão de código** de toda mudança (humano ou IA revisora) antes da main.
+149. **Gestão de vulnerabilidades**: todo achado vira issue com dono, prazo e prova; re-scan após cada lote.
+150. Typecheck estrito e lint sem erro no CI.
+
+### P. Upload de arquivos `[UP]`
+156. **SVG com script** — SVG pode carregar `<script>`/`onload`: fora da allowlist de MIME, ou sanitizado no servidor antes de aceitar. *Enviar SVG com `onload=alert(1)`: recusado.*
+157. **Zip bomb** — arquivo compactado (zip, gz, docx, xlsx) que de 42 KB vira 100 GB: limitar o tamanho **descompactado** e o número de entradas, abortando no meio. *Se o app não aceita compactado: N/A pela allowlist.*
+158. **Imagem gigante** (ex.: 20.000 px num arquivo de 1 MB) — derruba quem processa (servidor) ou quem exibe (navegador do comprador): ler as dimensões pelo cabeçalho e recusar acima de N megapixels antes de decodificar; redimensionar para o máximo útil.
+159. **EXIF/GPS nas fotos** — foto de celular carrega a localização (caso do app Tea): reexportar a imagem (canvas → WebP/JPEG) ou limpar o metadado antes de publicar. *Upload de foto com GPS: o arquivo público não tem `Exif` nem o tag 0x8825.*
+160. **Teu armazenamento como CDN grátis** — bucket público sem teto: cota de quantidade e de bytes por usuário (policy que conta os objetos da pasta) e nada de servir arquivo arbitrário para hotlink de terceiros.
+161. **PDF/HTML de phishing no teu domínio** — arquivo público servido do teu domínio vira página de login falsa: allowlist de MIME estrita, `Content-Disposition: attachment` para documento, servir de domínio separado (ex.: o do storage) e nunca HTML do usuário.
+162. **MIME real, não o declarado** — o `Content-Type` do upload é do cliente; validar pelos magic bytes quando o arquivo é processado, e servir sempre com `nosniff`.
+
+### Q. Abuso por usuário comum (não é invasão, é conta legítima usando mal)
+163. **IA em loop a noite inteira** `[IA]` — cota por usuário (por hora **e** por dia) e teto de custo global; estourou → resposta degradada (escala para humano), nunca 500. *Rajada de mensagens: a N+1 cai na cota.*
+164. **Pedir o código/link de login 10 mil vezes** — limite de **envio** (intervalo mínimo por usuário + teto por IP), distinto do limite de **tentativa**. Cuidado com teto GLOBAL de e-mails do provedor (ex.: 30/h no projeto inteiro): vira negação de serviço para todos — ajustar antes de abrir ao público.
+165. **Teu chat como proxy da IA dele** `[IA]` — endpoint de IA exige login, fica no escopo do produto (prompt + filtro de saída), `max_tokens` curto e sem repassar parâmetros do cliente (modelo, temperatura, system prompt).
+166. **Colar um livro inteiro** `[IA]` — limite de tamanho da entrada (caracteres) e do histórico enviado; recusa com mensagem clara.
+167. **Trial infinito** `[REC]` — um teste grátis por pessoa (CPF, cartão, dispositivo/fingerprint); e-mail descartável não basta para impedir.
+168. **"Perdi o sinal depois de pagar"** `[PAG]` — a confirmação vem do **webhook no servidor** (+ consulta ativa ao provedor), nunca do redirect do navegador; a tela de sucesso lê o estado do banco.
+169. **Login social que esconde o e-mail** ("Entrar com a Apple" → relay) — identificar a conta pelo **ID do provedor** (`sub`), nunca pelo e-mail; e-mail é contato, não chave.
+
+### O. Produto e negócio (recomendação — não bloqueia o GO)
+151. Onboarding guiado no primeiro acesso.
+152. Benchmark de concorrentes (preço, oferta, reclamações dos clientes deles).
+153. Estrutura comercial que casa com o ticket (low/médio/high).
+154. Canal de aquisição definido (prospecção, indicação, influência).
+155. Fluxo de agentes por função (desenvolve, revisa, testa) no desenvolvimento.
+
+---
+
+## 5. Padrões técnicos de referência (o "como")
+
+### 5.1 Postgres/Supabase — autorização
+```sql
+-- quem executa cada função (tire o filtro prosecdef para ver as INVOKER também)
+select p.proname, p.prosecdef,
+       has_function_privilege('anon', p.oid, 'execute') as anon,
+       has_function_privilege('authenticated', p.oid, 'execute') as auth,
+       p.proconfig  -- search_path fixo aparece aqui
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public';
+
+-- tabelas sem RLS
+select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
+```
+- `revoke all on function f from public, anon;` para tudo que não é superfície pública declarada; a lista de "públicas por design" vira baseline vigiado no CI.
+- Prova do deny: sessão do usuário lê 0 linhas e service lê a linha (positivo + negativo).
+
+### 5.2 Webhooks
+- Entrada: HMAC sobre os bytes crus, antes de qualquer parse; janela ±300 s com timestamp dentro do material assinado; comparação em tempo constante; grava o evento antes de processar; replay do mesmo `event_id` = no-op; 2xx rápido.
+- Saída: `t=<unix>,v1=<hmac>`, nunca segue redirect, SSRF em duas cercas. Prova canônica: cadastrar `https://127.0.0.1.nip.io/x` → `last_error` "rede privada" com zero fetch, enquanto destino legítimo recebe 200 no mesmo minuto.
+
+### 5.3 Autenticação — alerta de troca de senha sem hook nativo
+Cron por fingerprint: compara `sha256(hash_da_senha)` com a última impressão conhecida; com marca d'água (só usuários alterados desde a última passada) + varredura completa de hora em hora.
+
+### 5.4 Backup sem depender de máquina pessoal
+- CI agendado (ex.: GitHub Actions) rodando `pg_dump -Fc` com o **mesmo major** do servidor.
+- Supabase: conexão direta é só IPv6 e os runners não têm IPv6 → usar o **session pooler** (porta 5432), nunca o transaction pooler (6543) para `pg_dump`.
+- Criptografar com a chave pública no repo (a privada fica só com o dono); artifact com retenção; sanidade (tamanho mínimo + `pg_restore --list` acha tabela vital); falha do job = alerta.
+- Ensaio trimestral: restaurar num Postgres limpo e bater contagens das tabelas vitais com o vivo.
+
+### 5.5 Rate limit de borda (Cloudflare)
+```
+(not starts_with(http.request.uri.path, "/assets/") and not starts_with(http.request.uri.path, "/brand/")
+ and not starts_with(http.request.uri.path, "/landing/") and not starts_with(http.request.uri.path, "/bundle/"))
+```
+Ajuste os prefixos ao projeto (meça quais pastas a página realmente pede). Prova: página inteira rolada várias vezes sem 429 + rajada em rota dinâmica → 429.
+
+### 5.6 Registro de acesso (Marco Civil art. 15)
+Tabela fechada (RLS sem policy, revoke de anon/authenticated) com `user_id`, `ip inet`, `evento`, `ocorrido_em`; sem user-agent (minimização). Fonte no Supabase: `auth.sessions` (`ip`, `created_at`, `refreshed_at`) copiada por cron com marca d'água antes que a sessão suma; expurgo em 6 meses + margem. `auth.audit_log_entries` pode estar vazia — meça antes de confiar.
+
+### 5.7 Rito de migration
+- Arquivo sem `begin/commit`; pré-condição que EXIGE o estado esperado (md5 do corpo vivo das funções tocadas); mudança mínima; prova de ida e volta dentro de subtransação revertida (fixtures morrem no rollback); registro na tabela de migrations.
+- Aplicar **byte a byte do arquivo** (ex.: `psql -1 -f` num container `postgres:<major>`), nunca colando/retranscrevendo — terminais corrompem UTF-8.
+- Commit que espera o apply vai para branch de backup remoto; main só depois do apply.
+
+### 5.8 Performance — onde olhar primeiro
+1. `pg_stat_statements` (crons por minuto costumam dominar — resolver com marca d'água).
+2. Lighthouse mobile em produção, mediana de 3 → o diagnóstico manda (LCP, TBT, CLS).
+3. **Antes de culpar decodificação/blur/imagem, faça o profile**: TBT alto muitas vezes é layout do documento inteiro → `content-visibility`.
+4. Página com centenas de requisições: lazy por viewport e passo de quadros (9,6 MB/404 req → 214 KB/16 req em campo).
+
+---
+
+## 6. SonarQube — operacional e triagem
+- Subir local: `docker run -d --name sonarqube -p 9000:9000 sonarqube:community` (trocar admin/admin).
+- Scanner: `docker run --rm -v "$PROJ:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.host.url=http://host.docker.internal:9000 -Dsonar.token=$TOKEN -Dsonar.projectKey=<projeto>`
+- **Dois tokens**: um de análise (CI/scan) e um de usuário (para marcar via API). Nunca o de admin no CI.
+- Triagem, nesta ordem:
+  1. Separe produto de fixture/teste antes de contar (muitos "críticos" moram em teste).
+  2. Agrupe por regra: 80 achados da mesma regra = 1 lote mecânico.
+  3. Hotspot ≠ vulnerabilidade: leia o código e decida.
+  4. Falso positivo/won't-fix com **justificativa escrita** via API: `POST /api/issues/do_transition` + `POST /api/issues/add_comment`; hotspot: `POST /api/hotspots/change_status` (REVIEWED/SAFE) + comentário.
+- Atenção ao modo do painel (MQR conta por impacto; números diferem das métricas clássicas).
+- Meta de lançamento: 0 vulnerabilidades reais, 0 hotspots não revisados, 0 segredos. Re-scan depois de cada lote.
+
+### Avisos de linter/advisor em geral
+Classifique cada um: (a) achado real → issue; (b) intencional → documente onde o linter não alcança (comment on table, comentário no código, justificativa no scanner); (c) falso positivo → marque com justificativa. Zerar warning piorando a segurança (abrir policy, tirar SECDEF) é teatro.
+
+---
+
+## 7. Entregáveis
+
+1. **Matriz de aplicabilidade** (Fase 0) com as flags do perfil.
+2. **Relatório** (TXT/PDF/doc), nesta ordem:
+   - Veredito **GO / NO-GO** em uma linha + placar por bloco (A–Q: ✅ / ❌ / ⏳ / N/A).
+   - Saídas das ferramentas (Sonar, audit, gitleaks, advisors, Lighthouse mediana, headers, axe).
+   - Achados por severidade, cada um com prova (comando/payload, resposta, data/hora).
+   - **Erros do próprio auditor** (sempre — relatório só de acertos é marketing).
+   - Listas **A** (controles provados, com tipo de prova e data) / **B** (prontos aguardando gatilho externo) / **C** (decisões abertas do dono).
+3. **Issues** no tracker, uma por achado, com condição de fechamento executável.
+4. **Prompt único** para quem codifica, por lote (Fase 5).
+5. **Guardas vivas**: testes de contrato, checks no CI, sentinelas e alertas — o que garante que o verde de hoje não vira vermelho amanhã.
+
+---
+
+## 8. Lições de campo (casos reais, anonimizados — confira sempre)
+
+- **Rate limit "todas as requisições" = erro 1015 para visitante legítimo.** A landing fazia 250 requisições ao rolar; regra de 100/10 s por IP bloqueava quem rolava rápido, e as imagens tomavam 429. Sintomas que pareciam bugs diferentes ("imagens somem", "aparece texto no lugar da imagem", "F5 piora") eram a mesma causa: o navegador mostrava o `alt` das imagens bloqueadas. **Dois sintomas, procure uma causa.**
+- **Lighthouse não pega isso**: ele carrega a página uma vez. Sempre role a página inteira no navegador real e dê F5 várias vezes olhando o Network.
+- **Profile antes de culpar**: o TBT alto não era decodificação nem blur — era layout do documento inteiro; `content-visibility` resolveu.
+- **Logs de auth podem estar vazios** (`auth.audit_log_entries` = 0): quem assume que "o Supabase guarda" descumpre o Marco Civil.
+- **Conta de teste do e2e era admin em produção**, com senha que já tinha vazado no git.
+- **Backup "diário" dependia do PC do dono estar ligado** às 03:00 — e ninguém saberia se falhasse.
+- **Crons por minuto dominam o banco**: varrer tudo a cada minuto não escala; marca d'água + passada completa de hora em hora.
+- **Gates envelhecem**: provedor trocado/banido deixa gates e textos órfãos — revalide antes de cobrar.
+- **Terminal corrompe UTF-8**: migration se aplica do arquivo, nunca retranscrita.
+- **Deploy BUILDING ≠ no ar**: confirme READY pela API antes de medir "depois".
+- **Recursos de CDN "de performance"** (Early Hints, Rocket Loader, Bot Fight) mudam o comportamento: meça cada um no navegador real; o script do Bot Fight custa 100–300 ms.
+- **O e2e rodava contra o banco de PRODUÇÃO** (front local, `.env` de produção) e gravava valores fixos na régua de risco viva (uma taxa de negócio zerada virava um valor fixo antigo). Confira para onde cada bateria aponta; trava que recusa o ref de produção, e teste nunca impõe número de negócio (lê e devolve).
+- **Migration sem base local**: as migrations históricas não constroem um banco do zero (correções de dado, provas que exigem linha, pinos de md5). A stack de teste nasce de um `supabase db dump` (schema-only) do vivo + seed — varrido por segredos antes de commitar.
+- **Prova de migration com contagem GLOBAL quebra no vivo**: o espelho vazio passa, o banco real tem linhas elegíveis (ex.: registros de teste antigos) e o total diverge. A prova conta a base viva antes das fixtures e afirma `base + fixture`. Foi o rito (apply com prova embutida) que barrou — o auditor tinha aprovado.
+- **Upload público sem limpeza de metadados**: allowlist de MIME e limite de bytes não bastam — foto de celular publica o GPS de quem fotografou.
