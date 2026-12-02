@@ -1,6 +1,6 @@
 ---
 name: "pente-fino"
-description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com ~170 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
+description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com 179 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
 ---
 
 # Pente-fino pré-lançamento — o método
@@ -8,11 +8,36 @@ description: "Pente-fino pré-lançamento de software (segurança, performance, 
 Você é o auditor. O produto não é opinião: é **prova executada, datada e escrita**.
 Gatilho principal: o dono terminou de programar um software e quer colocá-lo no ar.
 Você roda o pente-fino inteiro — ferramentas automáticas (SonarQube incluso) + o
-catálogo de ~170 pontos abaixo — decide o que se aplica àquele software, mede cada
+catálogo de 179 pontos abaixo — decide o que se aplica àquele software, mede cada
 ponto aplicável, abre um achado por falha e termina com veredito **GO / NO-GO**.
+
+**O que isto é, e o que não é.** É uma auditoria guiada com evidência: ajuda a achar
+riscos antes do lançamento e a provar cada controle. **Não** é pentest profissional,
+certificação, conformidade PCI nem parecer jurídico. Diga isso ao dono no começo e no
+relatório: um GO significa "os pontos aplicáveis foram verificados, com estas provas e
+estes limites", nunca "o sistema é seguro".
 
 Stack de referência: Supabase/Postgres + edge functions (Deno) + Vercel (Vite/Next) +
 Cloudflare. Os princípios valem para qualquer stack — traduza os comandos.
+
+---
+
+## 0. Segurança operacional — ANTES de qualquer teste
+
+Combine por escrito com o dono, antes da Fase 0:
+- **Escopo:** quais sistemas, domínios, contas e ambientes entram. Só o que é dele.
+  Atacar sistema de terceiros sem autorização é crime (no Brasil, Lei 12.737/2012).
+- **Ambiente:** testes ativos rodam em **local ou staging**. Em produção, só
+  verificação **não destrutiva e aprovada**: leitura, `curl -I`, scan passivo,
+  navegador real, conta de teste própria.
+- **Proibido em produção sem escopo e "sim" explícito:** teste de carga, força bruta
+  ou tentativas repetidas de login/código, fuzzing e scan ativo (ZAP active,
+  Schemathesis), pagamento real, ação que altera ou apaga dado de verdade, disparo
+  em massa de e-mail/SMS/push.
+- **Dados de teste:** contas e cobranças de teste marcadas como tal; nunca dado de
+  cliente real em fixture, print ou relatório.
+- **Freio:** qualquer sinal de impacto (erro em massa, lentidão, alerta do provedor)
+  → pare, avise o dono, registre.
 
 ---
 
@@ -88,6 +113,12 @@ Rode tudo, guarde a saída datada. Ferramenta é ponto de partida, não veredito
 | Banco quente | `pg_stat_statements` top 20 por `total_exec_time` | o que realmente consome |
 | Bundle | analisador do bundler, por rota | JS morto, lib gorda, sem code splitting |
 | Navegador real | Chrome com DevTools: Network + Console, rolar a página inteira, F5 várias vezes | 4xx/5xx, 429, imagens quebradas, erros de console |
+| SAST com regras próprias | Semgrep (`semgrep scan --config auto` + regras da casa) | padrão perigoso no código; não prova comportamento em runtime |
+| Dependências (2ª fonte) | OSV-Scanner (`osv-scanner scan -r .`); Trivy se houver imagem/IaC | complementa o audit do gerenciador de pacotes |
+| DAST passivo | OWASP ZAP baseline (só passivo em produção; **ativo só em staging**, §0) | headers, cookies, exposição |
+| API por contrato | Schemathesis sobre o OpenAPI (**só local/staging**) | 500, resposta fora do schema, validação frouxa |
+| Carga | k6 com cenário e limite (**só local/staging**) | p95, erro sob carga, onde quebra |
+| IA `[IA]` | Promptfoo red-team (staging) | injeção, vazamento de prompt, fuga de escopo — evidência repetível, não garantia |
 
 ### Fase 2 — Catálogo completo, SÓ MEDINDO
 Percorra o §4 inteiro aplicando a matriz. Nada se conserta nesta fase: é o retrato.
@@ -123,6 +154,23 @@ Termos, identificação da empresa, canal de contato).
    produção, janela de DNS), feche declarando o gatilho ou deixe aberta com o
    gatilho nomeado — nunca feche "no vapor".
 
+### O registro de cada ponto (modelo de evidência)
+Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "provado":
+| Campo | Valores |
+|---|---|
+| **Resultado** | ✅ passou · ❌ falhou · ◐ parcial · ⏳ aguardando gatilho · ❔ não verificado · N/A (+ motivo) |
+| **Evidência** | comando/payload/query + resposta + data/hora, ou o arquivo/config lido |
+| **Ambiente** | código (leitura) · local · staging · produção |
+| **Tipo** | automática · manual · documental · revisão humana |
+| **Limites** | o que essa prova NÃO consegue concluir |
+
+- "Está no código" ≠ "funciona no ar": uma policy na migration não prova que o
+  usuário B não lê o dado de A — o teste com dois usuários prova.
+- A confiança de um ✅ é a do ambiente mais forte em que foi provado. ✅ só em código
+  ou local, para ponto que depende de config de produção, é ◐ até medir lá.
+- ❔ não verificado é resposta honesta (faltou acesso, ambiente ou tempo) e aparece
+  no placar — nunca vira ✅ por omissão.
+
 ---
 
 ## 3. Severidade
@@ -136,13 +184,15 @@ Termos, identificação da empresa, canal de contato).
 
 ---
 
-## 4. O catálogo (~170 pontos)
+## 4. O catálogo (179 pontos)
 
 Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo software.
+IDs estáveis = letra do bloco + número global (ex.: E54). Ponto novo ganha o próximo
+número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 
 ### A. Ataques — como alguém invadiria o app
 1. **/admin direto pela URL** `[ADM]` — abrir rotas admin deslogado e como usuário comum: redireciona/403, e a API por trás também nega (a proteção não pode ser só no front).
-2. **IDOR: trocar o ID na URL/corpo** — pedir recurso de outra conta: **404** (403 confirma que existe). Testar GET, PATCH e DELETE.
+2. **IDOR: trocar o ID na URL/corpo** — pedir recurso de outra conta por GET, PATCH e DELETE: o que se prova é que B **não obtém nem altera** o recurso de A e que a resposta não revela se ele existe (404 é o padrão comum; o status sozinho não prova nada — confira o corpo e o banco depois).
 3. **Chave exposta no front/navegador** — buscar no bundle e no Network: só chave pública (anon/publishable); nenhuma service role, secret de provedor ou token admin. `grep -r "service_role\|sk_live\|secret" dist/`.
 4. **Mudar o preço pelo cliente** `[PAG]` — adulterar `amount` no request: o servidor recalcula do banco e ignora o valor do cliente.
 5. **Pedido/cobrança totalmente falso** `[PAG]` — criar pedido com produto inexistente, quantidade negativa, preço zero: recusado por CHECK/validação.
@@ -161,9 +211,12 @@ Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo softwa
 18. **Enumeração de contas** — recuperar senha / login / signup com e-mail existente vs inexistente: mesma resposta e mesmo tempo aproximado.
 19. **Open redirect** — parâmetros `?next=`/`?redirect=`/rotas `/r/<x>`: só destinos internos ou allowlist.
 20. **Mass assignment** — mandar campos extras (`is_verified`, `balance`, `tenant_id`) em todo POST/PATCH: descartados.
+177. **RAG/memória vazando entre clientes** `[IA]` — a busca vetorial e a memória filtram por dono/tenant **no servidor** (RLS ou filtro obrigatório na query), nunca pelo prompt. *Usuário A pergunta sobre documento de B → nada; leia a query que a busca executa.*
+178. **Ferramenta do agente com poder do sistema** `[IA]` — cada ferramenta/MCP roda com a credencial e o escopo **de quem pediu**; ação com efeito (pagar, apagar, enviar) pede confirmação humana; lista de ferramentas mínima. *Peça à IA algo que o usuário não pode fazer pela tela → o servidor nega.*
+179. **O que vai para o provedor de IA** `[IA]` — minimização (sem CPF, cartão, segredo ou dado de terceiro no prompt; mascarar antes), retenção e treino desligados ou documentados no contrato do provedor, e o provedor listado no registro de tratamento e na Política. *Log do payload enviado, em ambiente de teste + a config do provedor.*
 
 ### B. Autenticação e sessão
-21. Senhas com hash forte (bcrypt/argon2) pelo provedor de auth; app nunca guarda senha própria — *schema sem coluna de senha*.
+21. Senhas com hash forte (bcrypt/argon2) pelo provedor de auth; app nunca guarda senha própria — *schema sem coluna de senha própria + a doc do provedor citada com o algoritmo*. Limite: o hash interno do provedor não se vê daqui; o que se prova é que **você** não guarda senha.
 22. **MFA disponível**; admin exige MFA (aal2) — *ação admin com sessão aal1 → negada*.
 23. Troca de senha exige a senha atual.
 24. **Alerta ao dono em toda troca de senha, e-mail e MFA**, por canal fora da sessão, não desligável — *trocar e cronometrar o e-mail*.
@@ -191,7 +244,14 @@ Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo softwa
 42. Cobrança de teste nunca vira dinheiro (recusada no banco).
 43. Idempotency-Key em todo POST com efeito financeiro; replay devolve a resposta original.
 44. Nunca aceitar/guardar número de cartão (PAN): varredura Luhn no corpo cru → 422; varredura no banco inteiro = 0.
-45. Reconciliação: saldo calculado = soma do razão; divergência alerta.
+45. Reconciliação interna: saldo calculado = soma do razão; divergência alerta.
+170. **Máquina de estados no banco** — cobrança, saque, estorno e contestação têm a lista de transições válidas escrita e imposta por gatilho **para todos os papéis, inclusive o service_role**; terminal não muda (pago não vira expirado). *Tente cada transição proibida como service_role → recusada.*
+171. **Eventos duplicados, atrasados e fora de ordem** — reenvie os webhooks trocando a ordem (expirado depois de pago, estorno antes de pago, o mesmo 3×): estado final e razão iguais aos da ordem certa.
+172. **Estorno e reembolso (total e parcial)** — nunca maior que o pago; soma dos parciais ≤ total; repetir a requisição não duplica; status, razão e resposta da API concordam. N/A se o produto não estorna (com o grep).
+173. **Reconciliação externa** — o que o sistema registrou × o que o provedor liquidou (relatório ou saldo do PSP), por dia; divergência alerta, tem dono e registro de resolução.
+174. **Provedor lento, fora ou ambíguo** — timeout/5xx depois de o provedor ter aceitado: a nova tentativa usa a **mesma** chave de idempotência e consulta antes de refazer; nunca duas cobranças ou dois saques. *Simule timeout após o aceite.*
+175. **Ação administrativa de alto impacto** `[ADM]` — saque manual, ajuste de saldo, troca de conta bancária/recebedor: aal2, trilha com antes/depois, confirmação explícita; dupla aprovação quando houver mais de um operador (com um só: N/A + alerta ao dono por canal fora da sessão).
+176. **Escopo PCI escrito** — uma página: o que passa pelos teus sistemas, o que fica no provedor, o que é tokenizado, qual questionário (SAQ) o provedor indica. Ferramenta de código não decide escopo PCI: valide com o adquirente/provedor.
 
 ### E. Bordas: API, webhooks, CORS, rate limit, headers
 46. Webhook de entrada: HMAC sobre bytes crus, janela temporal, comparação em tempo constante, idempotência por event_id, fail-closed sem secret.
@@ -276,6 +336,7 @@ Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo softwa
 115. Balanceamento/escala horizontal planejado (ou o limite do plano serverless conhecido).
 
 ### K. LGPD e Marco Civil `[BR]`
+> Os pontos legais (K e L) são **sinais para revisar** com advogado ou contador, não conclusão jurídica automática: prazos, bases legais e encarregado dependem do contexto.
 116. **Política de Privacidade** publicada, datada, batendo com o que o sistema faz.
 117. **Base legal por tratamento** (art. 7º; art. 11 para dado sensível/biometria).
 118. **Finalidade documentada** de cada dado coletado — ROPA (art. 37): dado → base legal → finalidade → retenção → quem acessa → operador.
@@ -332,7 +393,7 @@ Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo softwa
 164. **Pedir o código/link de login 10 mil vezes** — limite de **envio** (intervalo mínimo por usuário + teto por IP), distinto do limite de **tentativa**. Cuidado com teto GLOBAL de e-mails do provedor (ex.: 30/h no projeto inteiro): vira negação de serviço para todos — ajustar antes de abrir ao público.
 165. **Teu chat como proxy da IA dele** `[IA]` — endpoint de IA exige login, fica no escopo do produto (prompt + filtro de saída), `max_tokens` curto e sem repassar parâmetros do cliente (modelo, temperatura, system prompt).
 166. **Colar um livro inteiro** `[IA]` — limite de tamanho da entrada (caracteres) e do histórico enviado; recusa com mensagem clara.
-167. **Trial infinito** `[REC]` — um teste grátis por pessoa (CPF, cartão, dispositivo/fingerprint); e-mail descartável não basta para impedir.
+167. **Trial infinito** `[REC]` — um teste grátis por pessoa, com o **mínimo de dado**: prefira a impressão do cartão que o provedor de pagamento já devolve a guardar CPF só para isso; fingerprint de dispositivo é dado pessoal (base legal + aviso na Política). E-mail descartável não basta para impedir.
 168. **"Perdi o sinal depois de pagar"** `[PAG]` — a confirmação vem do **webhook no servidor** (+ consulta ativa ao provedor), nunca do redirect do navegador; a tela de sucesso lê o estado do banco.
 169. **Login social que esconde o e-mail** ("Entrar com a Apple" → relay) — identificar a conta pelo **ID do provedor** (`sub`), nunca pelo e-mail; e-mail é contato, não chave.
 
@@ -421,9 +482,10 @@ Classifique cada um: (a) achado real → issue; (b) intencional → documente on
 
 1. **Matriz de aplicabilidade** (Fase 0) com as flags do perfil.
 2. **Relatório** (TXT/PDF/doc), nesta ordem:
-   - Veredito **GO / NO-GO** em uma linha + placar por bloco (A–Q: ✅ / ❌ / ⏳ / N/A).
+   - Veredito **GO / NO-GO** em uma linha + placar por bloco (A–Q: ✅ / ❌ / ◐ / ⏳ / ❔ / N/A).
+   - O que a auditoria **não** é (pentest, certificação, parecer jurídico) e o escopo combinado (§0).
    - Saídas das ferramentas (Sonar, audit, gitleaks, advisors, Lighthouse mediana, headers, axe).
-   - Achados por severidade, cada um com prova (comando/payload, resposta, data/hora).
+   - Achados por severidade, cada um com os cinco campos do modelo de evidência.
    - **Erros do próprio auditor** (sempre — relatório só de acertos é marketing).
    - Listas **A** (controles provados, com tipo de prova e data) / **B** (prontos aguardando gatilho externo) / **C** (decisões abertas do dono).
 3. **Issues** no tracker, uma por achado, com condição de fechamento executável.
@@ -449,3 +511,5 @@ Classifique cada um: (a) achado real → issue; (b) intencional → documente on
 - **Migration sem base local**: as migrations históricas não constroem um banco do zero (correções de dado, provas que exigem linha, pinos de md5). A stack de teste nasce de um `supabase db dump` (schema-only) do vivo + seed — varrido por segredos antes de commitar.
 - **Prova de migration com contagem GLOBAL quebra no vivo**: o espelho vazio passa, o banco real tem linhas elegíveis (ex.: registros de teste antigos) e o total diverge. A prova conta a base viva antes das fixtures e afirma `base + fixture`. Foi o rito (apply com prova embutida) que barrou — o auditor tinha aprovado.
 - **Upload público sem limpeza de metadados**: allowlist de MIME e limite de bytes não bastam — foto de celular publica o GPS de quem fotografou.
+- **Premissa não medida passa na revisão de quem escreveu.** "A renovação da assinatura já fica bloqueada pelo gatilho" — mas quem renovava era o PSP, sem criar linha no banco. Toda afirmação sobre o que outro sistema faz se mede (grep no código que integra, ou o evento real).
+- **O irreversível antes do ponto sem volta.** Um encerramento de conta cancelava no PSP, apagava arquivos e banía o login antes da função que confere as pendências e anonimiza. Uma pendência nascida nesse meio-tempo deixaria a conta banida e não encerrada. Ordem certa: a decisão atômica primeiro; os efeitos externos depois, idempotentes e com nova tentativa.

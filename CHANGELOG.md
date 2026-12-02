@@ -1,4 +1,14 @@
 # Changelog
 
+## 1.1.0 · 02/12/2026
+Revisão a partir de uma leitura crítica externa do 1.0.
+- **Limite do produto explícito:** auditoria guiada com evidência; não é pentest, certificação, PCI nem parecer jurídico (README, SKILL, relatório).
+- **§0 Segurança operacional:** escopo escrito, ambiente, lista do que é proibido em produção (carga, força bruta, scan ativo, pagamento real, apagar dado) e freio.
+- **Modelo de evidência:** cada ponto sai com resultado (✅ ❌ ◐ ⏳ ❔ N/A), evidência, ambiente (código, local, staging, produção), tipo e **limites da prova**. Placar e modelo de relatório atualizados.
+- **10 pontos novos (179):** D170–D176 (máquina de estados, eventos fora de ordem, estorno, reconciliação externa, provedor ambíguo, ação admin de alto impacto, escopo PCI) e A177–A179 (RAG entre clientes, ferramentas do agente, dado enviado ao provedor de IA).
+- **Ajustes de texto:** A2 (o status sozinho não prova IDOR), B21 (limite da prova do hash), Q167 (trial com mínimo de dado pessoal), K/L como sinais para revisar.
+- **Novos:** pacotes por cenário (pagamentos, app com IA, Supabase, SaaS multi-tenant), exemplo de relatório de um app fictício, mapa parcial para OWASP ASVS 5.0 e API Top 10 (2023), tabela de ferramentas abertas, duas lições de campo.
+- **CI de consistência:** `scripts/verificar-catalogo.mjs` confere IDs contínuos, as duas formas do catálogo, a contagem anunciada, o método em dia e os links relativos.
+
 ## 1.0.0 · 02/12/2026
-- Primeira versão pública: ~170 pontos em 17 blocos (A–Q), o método (10 regras, fases 0–7, severidade), padrões técnicos, triagem do SonarQube, lições de campo e modelos (relatório, prompt de conserto, plano de incidentes LGPD/ANPD e registro de tratamento).
+- Primeira versão pública: 169 pontos em 17 blocos (A–Q), o método (10 regras, fases 0–7, severidade), padrões técnicos, triagem do SonarQube, lições de campo e modelos (relatório, prompt de conserto, plano de incidentes LGPD/ANPD e registro de tratamento).

@@ -4,7 +4,8 @@
 
 ### B21 · Senha com hash forte
 **O risco:** senha em texto ou com hash fraco (MD5/SHA1 sem salt) vaza inteira num dump.
-**Como provar:** o schema não tem coluna de senha própria; quem guarda é o provedor de auth (bcrypt/argon2).
+**Como provar:** o schema não tem coluna de senha própria, e a documentação do provedor de auth, citada no relatório, diz o algoritmo (bcrypt/argon2).
+**Limites da prova:** o hash interno do provedor não se vê de fora; o que se prova é que **você** não guarda senha.
 **Como consertar:** use o auth do provedor (Supabase, Auth0, Clerk…) em vez de inventar.
 
 ### B22 · MFA disponível; admin exige MFA
@@ -121,6 +122,43 @@
 **Como provar:** mande um número válido pelo algoritmo de Luhn em qualquer campo de qualquer rota → 422; varra o banco inteiro com Luhn → zero.
 **Como consertar:** tokenização no provedor; recusar o padrão no corpo cru antes do parse.
 
-### D45 · Reconciliação
+### D45 · Reconciliação interna
 **Como provar:** saldo exibido = soma do razão, para todas as carteiras.
 **Como consertar:** job diário que compara e alerta divergência.
+
+## D · Dinheiro: ciclo de vida financeiro (acrescentados na 1.1)
+
+> Para gateway, marketplace ou qualquer app que movimenta dinheiro de terceiros. Veja também o [pacote de pagamentos](../pacotes/pagamentos.md).
+
+### D170 · Máquina de estados no banco
+**O risco:** um evento atrasado do provedor ("expirou") chega depois do "pago" e a cobrança volta a um estado indevido; ou um job interno, rodando como service_role, pula etapas.
+**Como provar:** escreva a lista de transições válidas de cada entidade (cobrança, saque, estorno, contestação). Como **service_role**, tente cada transição proibida (pago → expirado, falho → pago, saque pago → pendente) → recusada.
+**Como consertar:** gatilho `before update` que recusa transição fora da lista para **todos os papéis**; estado terminal não muda. Guarda que só vale para o usuário logado não conta.
+**Limites da prova:** só cobre as entidades com gatilho; liste as que ficaram sem.
+
+### D171 · Eventos duplicados, atrasados e fora de ordem
+**O risco:** a ordem de chegada dos webhooks decide o saldo.
+**Como provar:** num ambiente de teste, reenvie os eventos de uma mesma cobrança em ordens trocadas (estorno antes de pago, expirado depois de pago, o mesmo evento 3×). Estado final e razão iguais aos da ordem certa.
+**Como consertar:** D170 + idempotência por evento (D40) + consulta ativa ao provedor (D41) na hora de decidir.
+
+### D172 · Estorno e reembolso, total e parcial
+**Como provar:** estorne mais que o pago → recusado; dois parciais que somam mais que o total → o segundo recusado; repita a mesma requisição → um efeito só; status, razão e resposta da API concordam.
+**Como consertar:** CHECK/lock na soma dos estornos por cobrança; Idempotency-Key (D43). N/A se o produto não estorna (com o grep que mostra).
+
+### D173 · Reconciliação externa
+**O risco:** o banco diz uma coisa, o provedor liquidou outra, e ninguém percebe até o contador perguntar.
+**Como provar:** um job (ou relatório) compara, por dia, o que o sistema registrou com o que o provedor liquidou (extrato, relatório de liquidação ou saldo do recebedor). Force uma divergência em teste → alerta com dono.
+**Como consertar:** job diário + tabela de divergências com quem resolveu e como. D45 é a irmã interna (saldo × razão).
+
+### D174 · Provedor lento, fora ou ambíguo
+**O risco:** timeout depois de o provedor ter aceitado; a nova tentativa cria a segunda cobrança ou o segundo saque.
+**Como provar:** simule timeout/5xx **após** o aceite (mock no adapter). A nova tentativa usa a mesma Idempotency-Key no provedor e consulta antes de refazer → um efeito só.
+**Como consertar:** chave de idempotência determinística (id interno + impressão do pedido); estado "aguardando confirmação" em vez de "falhou" quando a resposta é ambígua; reconciliação (D173) fecha o que sobrar.
+
+### D175 · Ação administrativa de alto impacto `[ADM]`
+**Como provar:** saque manual, ajuste de saldo e troca de conta bancária/recebedor exigem aal2, deixam trilha com antes/depois e pedem confirmação explícita. Com mais de um operador: dupla aprovação.
+**Como consertar:** com um operador só, dupla aprovação é N/A; compense com alerta ao dono por canal fora da sessão em cada ação.
+
+### D176 · Escopo PCI escrito
+**Como provar:** existe uma página dizendo o que passa pelos teus sistemas, o que fica no provedor, o que é tokenizado e qual questionário (SAQ) o provedor indica para o teu caso.
+**Como consertar:** escreva-a com o provedor/adquirente. Ferramenta de código não decide escopo nem conformidade PCI.

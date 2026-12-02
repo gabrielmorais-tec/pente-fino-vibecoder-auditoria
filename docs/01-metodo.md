@@ -1,6 +1,36 @@
 # O método
 
-> Parte do [Pente-fino Vibecoder](../README.md). Texto-fonte: [`skill/pente-fino/SKILL.md`](../skill/pente-fino/SKILL.md).
+> Parte do [Pente-fino Vibecoder](../README.md). Texto-fonte: [`skill/pente-fino/SKILL.md`](../skill/pente-fino/SKILL.md) (este arquivo é a cópia legível das seções 0–3 e 7; o CI confere que não divergem).
+
+**O que isto é, e o que não é.** É uma auditoria guiada com evidência: ajuda a achar
+riscos antes do lançamento e a provar cada controle. **Não** é pentest profissional,
+certificação, conformidade PCI nem parecer jurídico. Diga isso ao dono no começo e no
+relatório: um GO significa "os pontos aplicáveis foram verificados, com estas provas e
+estes limites", nunca "o sistema é seguro".
+
+Stack de referência: Supabase/Postgres + edge functions (Deno) + Vercel (Vite/Next) +
+Cloudflare. Os princípios valem para qualquer stack — traduza os comandos.
+
+---
+
+## 0. Segurança operacional — ANTES de qualquer teste
+
+Combine por escrito com o dono, antes da Fase 0:
+- **Escopo:** quais sistemas, domínios, contas e ambientes entram. Só o que é dele.
+  Atacar sistema de terceiros sem autorização é crime (no Brasil, Lei 12.737/2012).
+- **Ambiente:** testes ativos rodam em **local ou staging**. Em produção, só
+  verificação **não destrutiva e aprovada**: leitura, `curl -I`, scan passivo,
+  navegador real, conta de teste própria.
+- **Proibido em produção sem escopo e "sim" explícito:** teste de carga, força bruta
+  ou tentativas repetidas de login/código, fuzzing e scan ativo (ZAP active,
+  Schemathesis), pagamento real, ação que altera ou apaga dado de verdade, disparo
+  em massa de e-mail/SMS/push.
+- **Dados de teste:** contas e cobranças de teste marcadas como tal; nunca dado de
+  cliente real em fixture, print ou relatório.
+- **Freio:** qualquer sinal de impacto (erro em massa, lentidão, alerta do provedor)
+  → pare, avise o dono, registre.
+
+---
 
 ## 1. As 10 regras da casa (inegociáveis)
 
@@ -74,6 +104,12 @@ Rode tudo, guarde a saída datada. Ferramenta é ponto de partida, não veredito
 | Banco quente | `pg_stat_statements` top 20 por `total_exec_time` | o que realmente consome |
 | Bundle | analisador do bundler, por rota | JS morto, lib gorda, sem code splitting |
 | Navegador real | Chrome com DevTools: Network + Console, rolar a página inteira, F5 várias vezes | 4xx/5xx, 429, imagens quebradas, erros de console |
+| SAST com regras próprias | Semgrep (`semgrep scan --config auto` + regras da casa) | padrão perigoso no código; não prova comportamento em runtime |
+| Dependências (2ª fonte) | OSV-Scanner (`osv-scanner scan -r .`); Trivy se houver imagem/IaC | complementa o audit do gerenciador de pacotes |
+| DAST passivo | OWASP ZAP baseline (só passivo em produção; **ativo só em staging**, §0) | headers, cookies, exposição |
+| API por contrato | Schemathesis sobre o OpenAPI (**só local/staging**) | 500, resposta fora do schema, validação frouxa |
+| Carga | k6 com cenário e limite (**só local/staging**) | p95, erro sob carga, onde quebra |
+| IA `[IA]` | Promptfoo red-team (staging) | injeção, vazamento de prompt, fuga de escopo — evidência repetível, não garantia |
 
 ### Fase 2 — Catálogo completo, SÓ MEDINDO
 Percorra o §4 inteiro aplicando a matriz. Nada se conserta nesta fase: é o retrato.
@@ -109,6 +145,23 @@ Termos, identificação da empresa, canal de contato).
    produção, janela de DNS), feche declarando o gatilho ou deixe aberta com o
    gatilho nomeado — nunca feche "no vapor".
 
+### O registro de cada ponto (modelo de evidência)
+Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "provado":
+| Campo | Valores |
+|---|---|
+| **Resultado** | ✅ passou · ❌ falhou · ◐ parcial · ⏳ aguardando gatilho · ❔ não verificado · N/A (+ motivo) |
+| **Evidência** | comando/payload/query + resposta + data/hora, ou o arquivo/config lido |
+| **Ambiente** | código (leitura) · local · staging · produção |
+| **Tipo** | automática · manual · documental · revisão humana |
+| **Limites** | o que essa prova NÃO consegue concluir |
+
+- "Está no código" ≠ "funciona no ar": uma policy na migration não prova que o
+  usuário B não lê o dado de A — o teste com dois usuários prova.
+- A confiança de um ✅ é a do ambiente mais forte em que foi provado. ✅ só em código
+  ou local, para ponto que depende de config de produção, é ◐ até medir lá.
+- ❔ não verificado é resposta honesta (faltou acesso, ambiente ou tempo) e aparece
+  no placar — nunca vira ✅ por omissão.
+
 ---
 
 ## 3. Severidade
@@ -126,13 +179,12 @@ Termos, identificação da empresa, canal de contato).
 
 1. **Matriz de aplicabilidade** (Fase 0) com as flags do perfil.
 2. **Relatório** (TXT/PDF/doc), nesta ordem:
-   - Veredito **GO / NO-GO** em uma linha + placar por bloco (A–Q: ✅ / ❌ / ⏳ / N/A).
+   - Veredito **GO / NO-GO** em uma linha + placar por bloco (A–Q: ✅ / ❌ / ◐ / ⏳ / ❔ / N/A).
+   - O que a auditoria **não** é (pentest, certificação, parecer jurídico) e o escopo combinado (§0).
    - Saídas das ferramentas (Sonar, audit, gitleaks, advisors, Lighthouse mediana, headers, axe).
-   - Achados por severidade, cada um com prova (comando/payload, resposta, data/hora).
+   - Achados por severidade, cada um com os cinco campos do modelo de evidência.
    - **Erros do próprio auditor** (sempre — relatório só de acertos é marketing).
    - Listas **A** (controles provados, com tipo de prova e data) / **B** (prontos aguardando gatilho externo) / **C** (decisões abertas do dono).
 3. **Issues** no tracker, uma por achado, com condição de fechamento executável.
 4. **Prompt único** para quem codifica, por lote (Fase 5).
 5. **Guardas vivas**: testes de contrato, checks no CI, sentinelas e alertas — o que garante que o verde de hoje não vira vermelho amanhã.
-
----

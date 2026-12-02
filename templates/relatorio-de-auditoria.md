@@ -6,29 +6,30 @@
 *(uma linha com o motivo: ex.: "NO-GO: A6 webhook aceita pagamento sem assinatura (🔴) e K116 sem Política de Privacidade.")*
 
 **Software:** [nome] · **Data:** [dd/mm/aaaa] · **Auditor:** [quem] · **Commit/deploy auditado:** [hash]
+**Escopo combinado (§0):** [sistemas, ambientes, o que ficou proibido] · **Isto não é** pentest, certificação nem parecer jurídico.
 **Perfil:** `[PAG]` `[IA]` `[UP]` `[MT]` `[ADM]` `[API]` `[B2C]` `[REC]` `[MKT]` `[BR]` `[PJ]` *(marque os que se aplicam)*
 
 ## Placar por bloco
 
-| Bloco | ✅ provado | ❌ falha | ⏳ aguardando | N/A |
-|---|---|---|---|---|
-| A · Ataques | | | | |
-| B · Autenticação | | | | |
-| C · Autorização e dados | | | | |
-| D · Dinheiro | | | | |
-| E · Bordas | | | | |
-| F · Segredos e dependências | | | | |
-| G · Infra | | | | |
-| H · Operação | | | | |
-| I · Performance front | | | | |
-| J · Performance back | | | | |
-| K · LGPD/Marco Civil | | | | |
-| L · Consumidor | | | | |
-| M · Acessibilidade | | | | |
-| N · Qualidade | | | | |
-| P · Upload | | | | |
-| Q · Abuso | | | | |
-| O · Produto (não bloqueia) | | | | |
+| Bloco | ✅ passou | ❌ falhou | ◐ parcial | ⏳ aguardando | ❔ não verificado | N/A |
+|---|---|---|---|---|---|---|
+| A · Ataques | | | | | | |
+| B · Autenticação | | | | | | |
+| C · Autorização e dados | | | | | | |
+| D · Dinheiro | | | | | | |
+| E · Bordas | | | | | | |
+| F · Segredos e dependências | | | | | | |
+| G · Infra | | | | | | |
+| H · Operação | | | | | | |
+| I · Performance front | | | | | | |
+| J · Performance back | | | | | | |
+| K · LGPD/Marco Civil | | | | | | |
+| L · Consumidor | | | | | | |
+| M · Acessibilidade | | | | | | |
+| N · Qualidade | | | | | | |
+| P · Upload | | | | | | |
+| Q · Abuso | | | | | | |
+| O · Produto (não bloqueia) | | | | | | |
 
 ## Saída das ferramentas
 - SonarQube: [vulnerabilidades / hotspots / bugs de produção]
@@ -42,7 +43,9 @@
 ## Achados (do mais grave ao mais leve)
 
 ### [🔴/🟠/🟡/🔵] [ID do catálogo] · [título]
-- **Prova:** [comando/payload] → [resposta] às [hh:mm de dd/mm]
+- **Evidência:** [comando/payload] → [resposta] às [hh:mm de dd/mm]
+- **Ambiente · tipo:** [código / local / staging / produção] · [automática / manual / documental / revisão humana]
+- **Limites da prova:** [o que esta evidência não consegue concluir]
 - **Risco real:** [o que um atacante faz com isso, ou por que não é explorável]
 - **Condição de fechamento:** "fecha quando [medição] retornar [resultado]"
 - **Dono:** [código / auditor / dono do negócio] · **Issue:** [link]

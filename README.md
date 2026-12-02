@@ -1,6 +1,8 @@
 # Pente-fino Vibecoder: auditoria de segurança e performance antes de pôr no ar
 
-**~170 pontos que todo software precisa passar antes de ir para produção, cada um com o jeito de PROVAR, e não só de "achar que está ok".**
+**179 pontos que todo software precisa passar antes de ir para produção, cada um com o jeito de PROVAR, e não só de "achar que está ok".**
+
+> **Um guia aberto para ajudar quem constrói com IA a encontrar riscos antes do lançamento e a produzir evidência.** Não é certificação, não é pentest profissional e não é parecer jurídico. Um GO aqui quer dizer "os pontos aplicáveis foram verificados, com estas provas e estes limites", e não "o sistema é seguro".
 
 Feito para quem constrói com IA (vibe code) e quer lançar sem deixar a porta aberta: chave secreta no front, `/admin` sem proteção, cupom usado 100 vezes, webhook de pagamento falso, foto com GPS do usuário, LGPD sem nem saber por onde começar.
 
@@ -13,7 +15,10 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 | | |
 |---|---|
 | 🧠 **[`skill/pente-fino/SKILL.md`](skill/pente-fino/SKILL.md)** | A skill completa: o método, o catálogo e as lições de campo. É o arquivo que a IA lê. |
-| 📋 **[Catálogo detalhado](docs/02-catalogo.md)** | Os ~170 pontos em 17 blocos, cada um com **o risco, como provar e como consertar** |
+| 📋 **[Catálogo detalhado](docs/02-catalogo.md)** | Os 179 pontos em 17 blocos, cada um com **o risco, como provar e como consertar** |
+| 🎯 **[Pacotes por cenário](docs/pacotes/)** | Pagamentos, app com IA, Supabase e SaaS multi-tenant: o que se aplica e que evidência coletar |
+| 🧾 **[Exemplo de relatório](exemplos/relatorio-exemplo.md)** | Uma auditoria inteira de um app **fictício**, do achado à prova de fechamento |
+| 🔗 **[Referências e ferramentas](docs/06-referencias-e-ferramentas.md)** | Mapa (parcial) para OWASP ASVS e API Top 10, e as ferramentas abertas que automatizam parte da prova |
 | 🧭 **[O método](docs/01-metodo.md)** | As 10 regras, as fases 0–7, a escala de severidade e os entregáveis |
 | 🔧 **[Padrões técnicos](docs/03-padroes-tecnicos.md)** | SQL de RLS/permissões, webhooks, SSRF, backup, rate limit, rito de migration |
 | 🔍 **[SonarQube](docs/04-sonarqube.md)** | Subir de graça, rodar e triar sem "zerar na marra" |
@@ -24,10 +29,10 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 
 | | Bloco | Exemplos |
 |---|---|---|
-| **A** | Ataques | `/admin` pela URL, IDOR, chave no front, preço alterado, webhook falso, cupom ×100, prompt injection, XSS, SSRF |
+| **A** | Ataques | `/admin` pela URL, IDOR, chave no front, preço alterado, webhook falso, cupom ×100, prompt injection, XSS, SSRF, RAG vazando entre clientes |
 | **B** | Autenticação | MFA no admin, alerta de troca de senha, expiração de sessão, conta de teste que é admin |
 | **C** | Autorização e dados | RLS em toda tabela, `SECURITY DEFINER`, menor privilégio, trilha de auditoria |
-| **D** | Dinheiro | Livro-razão imutável, corrida no saque, idempotência, número de cartão nunca guardado |
+| **D** | Dinheiro | Livro-razão imutável, corrida no saque, idempotência, máquina de estados, eventos fora de ordem, reconciliação com o provedor, escopo PCI |
 | **E** | Bordas | Webhook assinado, CORS, rate limit em camadas (sem bloquear imagem!), headers, timeouts |
 | **F** | Segredos e dependências | Secret scanner que falha de verdade, rotação provada, `audit` no CI |
 | **G** | Infra | TLS, CAA, DNSSEC, SPF/DKIM/DMARC, preview fora do Google |
@@ -52,16 +57,19 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 
 ## O que torna isto diferente de "mais um checklist"
 
+0. **Segurança antes do teste.** Escopo escrito, ambiente de teste para o que é ativo, e a lista do que é proibido em produção ([§0 do método](docs/01-metodo.md)).
 1. **Medir, não deduzir.** Cada ponto diz **como provar**: comando, payload, query. "O código parece seguro" não fecha nada.
 2. **Prova nos dois sentidos.** Todo conserto vem com um teste que fica **vermelho sem ele** e verde com ele.
 3. **Aplicabilidade explícita.** O perfil do software (`[PAG]`, `[IA]`, `[UP]`, `[MT]`…) diz o que se aplica; o que não se aplica sai como N/A **com o motivo**. Nenhum ponto some calado.
 4. **Brasil de verdade.** LGPD, Marco Civil, CDC e a Resolução nº 15/2024 da ANPD (3 dias úteis para comunicar incidente), com o modelo pronto.
-5. **Veredito GO / NO-GO** no fim, com o relatório e os erros do próprio auditor.
+5. **Evidência com grau de confiança.** Cada ponto sai com resultado, evidência, ambiente (código, local, staging, produção), tipo de verificação e **limites da prova**. "Não verificado" é resposta honesta e aparece no placar.
+6. **Veredito GO / NO-GO** no fim, com o relatório e os erros do próprio auditor.
 
 ## ⚠️ Avisos
 
 - **Não é aconselhamento jurídico.** Os itens de LGPD, Marco Civil e CDC são um checklist técnico com a referência legal; confirme prazos e enquadramento com um advogado ou contador.
-- **Teste só o que é teu.** Os ataques do bloco A são para rodar no teu próprio sistema, de preferência num ambiente de teste. Atacar sistema de terceiros sem autorização é crime (Lei 12.737/2012).
+- **Teste só o que é teu.** Os ataques do bloco A são para rodar no teu próprio sistema, num ambiente de teste. Carga, força bruta, fuzzing, scan ativo e pagamento real **não** rodam em produção sem escopo escrito e autorização. Atacar sistema de terceiros sem autorização é crime (Lei 12.737/2012).
+- **Revisão independente é bem-vinda.** O catálogo nasceu da auditoria de um sistema real e ainda não foi validado por uso amplo. Se você é da área (pentest, AppSec, jurídico), abra uma issue: crítica vale mais que estrela.
 - A stack de referência dos exemplos é Supabase/Postgres + Vercel + Cloudflare, mas os princípios valem para qualquer stack: traduza os comandos.
 
 ## Contribuir

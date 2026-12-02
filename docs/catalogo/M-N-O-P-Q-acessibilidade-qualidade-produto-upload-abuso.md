@@ -66,7 +66,7 @@
 **Como consertar:** limite de caracteres na entrada e no histórico enviado.
 
 ### Q167 · Trial infinito `[REC]`
-**Como consertar:** um teste grátis por pessoa (CPF, cartão, dispositivo). E-mail descartável não basta para impedir.
+**Como consertar:** um teste grátis por pessoa, com o **mínimo de dado**: prefira a impressão do cartão que o provedor de pagamento já devolve a guardar CPF só para isso. Fingerprint de dispositivo é dado pessoal: precisa de base legal e aviso na Política. E-mail descartável não basta para impedir.
 
 ### Q168 · "Perdi o sinal depois de pagar" `[PAG]`
 **Como consertar:** a confirmação vem do **webhook no servidor** + consulta ao provedor; a tela de sucesso lê o estado do banco, nunca confia no redirect.

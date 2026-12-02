@@ -1,6 +1,6 @@
 # K · LGPD e Marco Civil `[BR]` · L · Consumidor, CDC e confiança
 
-> ⚖️ **Isto não é aconselhamento jurídico.** É o checklist técnico do que um software brasileiro precisa ter, com a referência legal para você conferir com um advogado ou contador. Prazos de retenção, em especial, variam por setor.
+> ⚖️ **Isto não é aconselhamento jurídico.** Cada ponto aqui é um **sinal para revisar**, não uma conclusão automática de conformidade. É o checklist técnico do que um software brasileiro precisa ter, com a referência legal para você conferir com um advogado ou contador. Prazos de retenção, em especial, variam por setor.
 
 ## K · LGPD e Marco Civil
 

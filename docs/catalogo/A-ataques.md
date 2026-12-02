@@ -1,6 +1,6 @@
 # A · Ataques: como alguém invadiria o teu app
 
-> Os 20 testes que um atacante faria primeiro. Execute **de verdade** contra o sistema (de preferência num ambiente de teste ou com uma conta de teste) e anote payload, resposta e horário. Na dúvida, o teste ganha da opinião.
+> Os testes que um atacante faria primeiro (A1–A20, mais A177–A179 para apps com IA). Execute **de verdade** contra o sistema (de preferência num ambiente de teste ou com uma conta de teste) e anote payload, resposta e horário. Na dúvida, o teste ganha da opinião.
 
 ### A1 · `/admin` direto pela URL `[ADM]`
 **O risco:** o painel administrativo esconde o botão, mas a rota e a API por trás aceitam qualquer usuário logado. É o erro nº 1 de app feito com IA: a proteção mora só no front.
@@ -9,7 +9,7 @@
 
 ### A2 · IDOR: trocar o ID na URL ou no corpo
 **O risco:** `/pedidos/123` vira `/pedidos/124` e mostra o pedido de outra pessoa. Vale para GET, PATCH e DELETE.
-**Como provar:** com duas contas, A pede o recurso de B por todas as rotas. Esperado: **404** (o 403 confirma que o recurso existe).
+**Como provar:** com duas contas, A pede, altera e apaga o recurso de B por todas as rotas. O que se prova é que A **não obtém nem altera** nada de B (confira o corpo da resposta e o banco depois) e que a resposta não revela se o recurso existe. 404 é o padrão comum; o status sozinho não prova nada.
 **Como consertar:** filtro de dono em toda consulta (`where user_id = auth.uid()` ou RLS); nunca confie no ID vindo do cliente.
 
 ### A3 · Chave secreta exposta no front ou no navegador
@@ -101,3 +101,21 @@
 **O risco:** o servidor salva o corpo inteiro da requisição, e o atacante manda `is_verified: true`, `balance: 999999`, `tenant_id: …`.
 **Como provar:** mande campos extras em todo POST/PATCH.
 **Como consertar:** schema de entrada explícito (zod/valibot) com os campos permitidos; o resto é descartado.
+
+## Apps com IA (acrescentados na 1.1)
+
+### A177 · RAG ou memória vazando entre clientes `[IA]`
+**O risco:** a busca vetorial traz trechos de documentos de outro cliente, e a IA os resume com toda a educação.
+**Como provar:** com o usuário A, pergunte sobre um conteúdo que só existe nos documentos de B → nada. Depois leia a query que a busca executa: o filtro de dono/tenant tem de estar nela.
+**Como consertar:** filtro obrigatório por dono **no servidor** (RLS na tabela de embeddings ou parâmetro que o cliente não controla). O prompt nunca é a barreira.
+**Limites da prova:** uma pergunta que não vaza não prova que nenhuma vaza; a leitura da query é o que fecha.
+
+### A178 · Ferramenta do agente com poder do sistema `[IA]`
+**O risco:** a IA chama ferramentas (MCP, funções) com a chave de serviço; quem convence a IA ganha o poder do sistema inteiro.
+**Como provar:** peça à IA uma ação que o usuário **não** consegue fazer pela tela (ler outra conta, mudar preço, sacar) → o servidor nega. Peça uma ação com efeito (pagar, apagar, enviar) → ela pede confirmação humana antes.
+**Como consertar:** cada ferramenta roda com a credencial e o escopo de quem pediu; lista de ferramentas mínima; ação com efeito exige confirmação fora da conversa.
+
+### A179 · O que vai para o provedor de IA `[IA]`
+**O risco:** CPF, cartão, segredo ou dado de terceiro no prompt viram dado tratado por mais uma empresa, às vezes retido ou usado para treino.
+**Como provar:** em ambiente de teste, registre o payload exatamente como sai para o provedor; confira a configuração de retenção/treino da conta e o contrato (DPA).
+**Como consertar:** mascarar antes de enviar; mandar só o necessário; retenção/treino desligados quando o provedor permitir; provedor listado no registro de tratamento (K) e na Política de Privacidade.
