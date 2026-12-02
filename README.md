@@ -1,6 +1,6 @@
 # Pente-fino Vibecoder: auditoria de segurança e performance antes de pôr no ar
 
-**189 pontos que todo software precisa passar antes de ir para produção, cada um com o jeito de PROVAR, e não só de "achar que está ok".**
+**245 pontos que todo software precisa passar antes de ir para produção, cada um com o jeito de PROVAR, e não só de "achar que está ok".**
 
 > **Um guia aberto para ajudar quem constrói com IA a encontrar riscos antes do lançamento e a produzir evidência.** Não é certificação, não é pentest profissional e não é parecer jurídico. Um GO aqui quer dizer "os pontos aplicáveis foram verificados, com estas provas e estes limites", e não "o sistema é seguro".
 
@@ -15,7 +15,7 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 | | |
 |---|---|
 | 🧠 **[`skill/pente-fino/SKILL.md`](skill/pente-fino/SKILL.md)** | A skill completa: o método, o catálogo e as lições de campo. É o arquivo que a IA lê. |
-| 📋 **[Catálogo detalhado](docs/02-catalogo.md)** | Os 189 pontos em 17 blocos, cada um com **o risco, como provar e como consertar** |
+| 📋 **[Catálogo detalhado](docs/02-catalogo.md)** | Os 245 pontos em 17 blocos, cada um com **o risco, como provar e como consertar** |
 | 🎯 **[Pacotes por cenário](docs/pacotes/)** | Pagamentos, app com IA, Supabase, Cloudflare e SaaS multi-tenant: o que se aplica e que evidência coletar |
 | 🧾 **[Exemplo de relatório](exemplos/relatorio-exemplo.md)** | Uma auditoria inteira de um app **fictício**, do achado à prova de fechamento |
 | 🔗 **[Referências e ferramentas](docs/06-referencias-e-ferramentas.md)** | Mapa (parcial) para OWASP ASVS e API Top 10, e as ferramentas abertas que automatizam parte da prova |

@@ -184,3 +184,60 @@
 ### D176 · Escopo PCI escrito
 **Como provar:** existe uma página dizendo o que passa pelos teus sistemas, o que fica no provedor, o que é tokenizado e qual questionário (SAQ) o provedor indica para o teu caso.
 **Como consertar:** escreva-a com o provedor/adquirente. Ferramenta de código não decide escopo nem conformidade PCI.
+
+## B e C · Pesquisa acadêmica 2020–2026 (acrescentados na 1.4)
+
+### B210 · Pre-hijacking de conta
+**O que checar:** conta criada com senha só é usável depois de verificar o e-mail; login social com o mesmo e-mail não mescla automaticamente numa conta de senha não verificada; troca de e-mail pendente cai no reset; contas não verificadas expiram em N dias.
+**Como provar:** cadastrar com senha o e-mail da vítima, sem verificar; ela entra com Google → o atacante não continua com acesso.
+**Fonte:** Sudhodanan & Paverd (USENIX Sec 2022): 35 de 75 serviços vulneráveis. https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan
+
+### B211 · Reset, troca de senha e MFA novo derrubam as outras sessões
+**O que checar:** as três ações revogam todos os refresh tokens das outras sessões; sessão criada antes de ativar o MFA deixa de valer.
+**Como provar:** logar em dois navegadores, resetar a senha no primeiro → o segundo cai na próxima chamada.
+**Fonte:** Sudhodanan & Paverd (2022), "unexpired session"; Innocenti et al. (2021), https://link.springer.com/chapter/10.1007/978-3-030-80825-9_1
+
+### B212 · Link de reset bem feito
+**O que checar:** uso único, expiração curta; o token não vaza por `Referer` (página com `Referrer-Policy: no-referrer` e sem script de terceiro) nem por analytics; resposta idêntica para e-mail existente e inexistente.
+**Como provar:** usar o link 2× (a 2ª falha); Network aberto na página de reset → o token não sai para outro domínio.
+**Fonte:** Innocenti et al., *You've got (a reset) mail* (2021).
+
+### B213 · Senha vazada bloqueada, credential stuffing detectado
+**O que checar:** cadastro e troca de senha recusam senha que já apareceu em vazamento (HIBP ou a proteção do provedor); alerta quando muitos logins chegam de muitos IPs para muitas contas.
+**Como provar:** cadastrar `Password123!` → recusado.
+**Fonte:** Ba et al. (2021), https://ieeexplore.ieee.org/abstract/document/9799087/; Wang & Reiter (USENIX Sec 2020).
+
+### B214 · MFA que não dá para pular
+**O que checar:** rota sensível confere NO SERVIDOR que a sessão passou pelo 2º fator (ex.: `aal2`), não só que está logada; "lembrar este dispositivo" tem prazo e revogação; desligar o MFA exige o próprio MFA.
+**Como provar:** logar só com a senha numa conta com MFA e chamar direto uma API sensível → recusada.
+**Fonte:** Wang et al., *Simple But Not Secure* (2024). https://arxiv.org/abs/2411.11551
+
+### B215 · SMS como fator e SMS pumping
+**O que checar:** admin não usa SMS como 2º fator (TOTP ou passkey, por causa de SIM swap); envio de SMS com allowlist de país/prefixo e teto de custo diário. Diferente do Q164, que é frequência.
+**Como provar:** pedir código para número de país fora do público → recusado.
+**Fonte:** Lee et al. (SOUPS 2020). https://www.usenix.org/conference/soups2020/presentation/lee
+
+### B216 · JWT verificado direito
+**O que checar:** se a app verifica JWT por conta própria, o algoritmo é fixo (nada de `none` nem HS256↔RS256), `exp`, `iss` e `aud` conferidos, segredo HS256 longo e aleatório.
+**Como provar:** token com `alg: none`, outro assinado por outra chave e outro expirado → os três recusados.
+**Fonte:** Yang et al., *Token Time Bomb* (NDSS 2026): 31 vulnerabilidades em 17 bibliotecas. https://jesse-yang.com/papers/NDSS26-JWT.pdf
+
+### B217 · OAuth e SSO configurados
+**O que checar:** `redirect_uri` cadastrada de forma exata (sem curinga), fluxo com `state` e PKCE, nenhum token ou código em página com script de terceiro.
+**Como provar:** trocar a `redirect_uri` por subcaminho ou subdomínio → o provedor recusa.
+**Fonte:** Sadqi et al. (2020), https://dl.acm.org/doi/abs/10.1145/3386723.3387888; Ghasemisharif et al. (S&P 2022).
+
+### B218 · Recurso do provedor de auth que você não usa está desligado
+**O que checar:** cadastro público desligado em app por convite; login anônimo, magic link, OTP e provedores sociais desligados se não fazem parte do produto. Endpoint sem botão na tela continua aberto na API.
+**Como provar:** chamar direto o endpoint (ex.: `POST /auth/v1/signup`) num app por convite → recusado.
+**Fonte:** Bhatt (2026): endpoints de cadastro e OTP não documentados contornaram o fluxo normal (caso Base44).
+
+### B219 · Aleatoriedade criptográfica em token, código e senha temporária
+**O que checar:** nenhum token, convite, OTP ou senha temporária vem de `Math.random()` ou timestamp; use `crypto.randomUUID()`, `crypto.getRandomValues()` ou `gen_random_uuid()`.
+**Como provar:** `grep -rn "Math.random" src/` → nada em contexto de segurança.
+**Fonte:** Fu et al. (TOSEM 2025), sobre fraquezas recorrentes em código gerado por IA; Bhatt (2026).
+
+### C220 · Feature flag e recurso de plano checados no servidor
+**O que checar:** recurso pago, beta ou de outro plano é liberado pelo servidor — esconder o botão não basta; a flag vem de fonte que o cliente não edita.
+**Como provar:** chamar a API do recurso pro com conta free → recusado.
+**Fonte:** Al Omari & Alshanty (2026). https://www.etasr.com/index.php/ETASR/article/view/15014

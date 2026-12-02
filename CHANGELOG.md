@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 · 02/12/2026
+- **56 pontos novos (245), vindos de uma varredura da literatura acadêmica de 2020–2026** (86 buscas, 1.529 títulos; fontes citadas ponto a ponto): A190–A209 (host header poisoning, cache poisoning, smuggling, path traversal, prototype pollution, SSTI, desserialização, ReDoS, XXE, corrida em ação de uso único, DOM XSS/postMessage, realtime por canal, saída da IA não confiável, trifeta letal do agente, MCP tool poisoning, ID público como credencial, fórmula em CSV, HTML em e-mail, log injection, scraping), B210–B219 (pre-hijacking, revogação de sessões, link de reset, senha vazada, MFA sem atalho, SMS pumping, JWT, OAuth, recursos de auth desligados, aleatoriedade), C220 (flag no servidor), E221–E225 (debug, caminhos sensíveis, GraphQL, SRI, circuit breaker), F226–F231 (slopsquatting, lockfile/ignore-scripts, Actions endurecido, agente sem chave de produção, segredo em chat, container/IaC), G232–G235 (subdomain takeover, painéis, bucket privado, security.txt), H236–H237 (backup imutável, threat model), N238–N239 (DAST no CI, matriz de autorização), I240–I242 e J243–J245 (LCP, memória, HTTP/3, cold start, timeouts do Postgres, carga).
+- Tag nova `[SELF]`: infraestrutura própria (VPS, Docker, proxy); nos gerenciados, é do provedor.
+- Refinamentos: A3 (chave de IA), C29 (migration não liga RLS sozinha; `using (true)`), D38 (single-packet), Q165 (números de 2026).
+
 ## 1.3.0 · 02/12/2026
 - **5 pontos novos (189), sobre o que fica exposto no navegador:** E185 source maps fora de produção, F186 prefixo público (`VITE_`, `NEXT_PUBLIC_`…) nunca em segredo, B187 token e dado pessoal em `localStorage`/`sessionStorage` (aceitável só com CSP, JWT curto e rotação), B188 cookie de sessão HttpOnly + Secure + SameSite, A189 toda rota privada testada em aba anônima.
 - G183: dado de usuário logado nunca vai para cache compartilhado.

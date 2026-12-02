@@ -124,3 +124,80 @@
 **O risco:** uma regra "cache everything" ou um `Cache-Control: public` numa rota autenticada entrega o extrato de um cliente para o próximo que pedir a mesma URL.
 **Como provar:** nas rotas autenticadas e nas que devolvem dado financeiro, o cabeçalho de cache da CDN diz `BYPASS`/`DYNAMIC` (`cf-cache-status`, `x-vercel-cache`) e a resposta traz `Cache-Control: private, no-store`. Duas contas de teste pedindo a mesma URL recebem corpos diferentes.
 **Como consertar:** `no-store` na resposta; regra de cache só para caminhos estáticos versionados (`/assets/*`).
+
+## E, F e G · Pesquisa acadêmica 2020–2026 (acrescentados na 1.4)
+
+### E221 · Modo debug, stack trace e erro de SQL nunca em produção
+**O que checar:** produção com `NODE_ENV=production`, sem flag de debug; resposta de erro sem stack trace, SQL, caminho de arquivo nem nome de tabela; a página de erro do framework não aparece.
+**Como provar:** forçar um 500 (JSON inválido, ID malformado) → só o código estável e a mensagem humana do E49.
+**Fonte:** Lahouifi et al. (2025), https://link.springer.com/chapter/10.1007/978-3-031-99997-0_12
+
+### E222 · Nada sensível servido pelo domínio
+**O que checar:** nenhum destes responde 200 em produção: `/.git/`, `/.env`, `*.zip`, `*.sql`, `*.bak`, `/backup`, `/swagger`, `/graphiql`, `/api-docs`, `/server-status`, `/phpinfo`, `/storybook`. ⚠️ Num SPA, o fallback devolve 200 com o index.html para qualquer caminho: confira o conteúdo, não só o status.
+**Como provar:** wordlist curta (ffuf/dirsearch) contra produção → só 404/403 (ou o HTML do app, nunca o arquivo).
+**Fonte:** Auwal (2025). https://www.ajist.co/index.php/ajist/article/view/4332
+
+### E223 · GraphQL com limites `[API]`
+**O que checar:** introspection desligada em produção; limite de profundidade e de custo; batching e aliases com teto.
+**Como provar:** query aninhada 15 níveis e batch de 100 operações → recusados.
+**Fonte:** McFadden et al., *Wendigo* (2024). https://ieeexplore.ieee.org/abstract/document/10579536/
+
+### E224 · Subresource Integrity em script de terceiro
+**O que checar:** todo `<script>`/`<link>` de CDN de terceiro com `integrity` + `crossorigin`, ou o arquivo hospedado por você (I90).
+**Como provar:** listar as tags externas do HTML → todas com `integrity`, ou nenhuma externa.
+**Fonte:** Chapuis et al. (WWW 2020). https://dl.acm.org/doi/abs/10.1145/3366423.3380092
+
+### E225 · Retry com backoff e jitter, e circuit breaker
+**O que checar:** chamada a provedor externo repete só o idempotente, com backoff exponencial e jitter; depois de N falhas o circuito abre e a app degrada com aviso, em vez de empilhar requisições. O E56 cobre só o timeout.
+**Como provar:** derrubar o provedor em staging (mock 503) → sem loop de retry, sem conexões presas.
+**Fonte:** Sedghpour et al. (2023). https://ieeexplore.ieee.org/abstract/document/10305819/
+
+### F226 · Pacote sugerido pela IA existe e é o certo (slopsquatting)
+**O que checar:** todo pacote que a IA mandou instalar foi conferido: nome exato, repositório oficial, idade, mantenedor, downloads. ≈20% das referências de pacote em código gerado apontam para pacote inexistente, e o nome inventado vira alvo de quem o registra depois.
+**Como provar:** no PR da dependência, o link do repositório e a data de criação do pacote.
+**Fonte:** Spracklen et al. (apud Bhatt, 2026); Neupane et al., *Beyond Typosquatting* (USENIX Sec 2023).
+
+### F227 · Lockfile, `npm ci` e scripts de instalação sob controle
+**O que checar:** lockfile commitado; build com `npm ci`/`pnpm install --frozen-lockfile`; `postinstall` de dependência desligado (`ignore-scripts=true` no `.npmrc`) ou numa allowlist justificada.
+**Como provar:** o CI falha com lockfile divergente; o `.npmrc` conferido.
+**Fonte:** Duan et al. (NDSS 2021), https://arxiv.org/abs/2002.01139; caso s1ngularity/Nx (2025): postinstall malicioso roubou mais de 1.000 tokens.
+
+### F228 · GitHub Actions endurecido
+**O que checar:** `permissions: contents: read` por padrão (escrita só no job que precisa); action de terceiro fixada por SHA; nenhum `pull_request_target` rodando código do PR; título de PR e nome de branch nunca interpolados em `run:`.
+**Como provar:** `zizmor` no repositório → zero achados high.
+**Fonte:** Koishybayev et al. (USENIX Sec 2022): 99,8% dos workflows com escrita sem precisar. https://www.usenix.org/conference/usenixsecurity22/presentation/koishybayev
+
+### F229 · Agente de código sem a chave de produção
+**O que checar:** Claude Code, Cursor e afins trabalham com credencial de dev/staging, sem escrita em produção; "pular permissões" desligado em repositório compartilhado; hooks e configs de agente (`.cursor`, `.claude`, MCP) de repositório de terceiro são lidos ANTES de abrir o projeto com agente.
+**Como provar:** o env do agente aponta para staging; comando destrutivo (`DROP`, `DELETE` sem WHERE) exige aprovação.
+**Fonte:** Bhatt (2026): casos Replit e PocketOS; CVEs de configs de agente executadas antes da confirmação de confiança.
+
+### F230 · Segredo colado em chat de IA é segredo vazado
+**O que checar:** chave, token ou senha que passou por conversa com IA, ticket ou chat da equipe é tratado como exposto e rotacionado.
+**Como provar:** registro de rotação com data para cada segredo que já passou por chat.
+**Fonte:** Bhatt (2026), caso Moltbook: chaves de terceiros expostas nas mensagens.
+
+### F231 · Container e infraestrutura como código `[SELF]`
+**O que checar:** imagem base mínima e atualizada; processo não-root; imagem escaneada (Trivy/Grype); Terraform e manifests K8s com scanner (checkov/tfsec/kube-linter) e limite de recurso.
+**Como provar:** `trivy image` sem CRITICAL; `whoami` no container ≠ root.
+**Fonte:** Wist et al. (2021), https://link.springer.com/chapter/10.1007/978-3-030-71017-0_22; Rahman et al. (TOSEM 2023).
+
+### G232 · Subdomain takeover
+**O que checar:** nenhum registro DNS (CNAME/A) aponta para serviço que você apagou (projeto Vercel/Netlify, bucket, Heroku). Quem recriar o recurso assume o subdomínio e herda cookies do domínio pai.
+**Como provar:** listar todos os registros DNS e abrir cada subdomínio → nenhum "project not found", "NoSuchBucket" ou similar.
+**Fonte:** Squarcina et al. (USENIX Sec 2021). https://www.usenix.org/conference/usenixsecurity21/presentation/squarcina
+
+### G233 · Painéis de ferramentas de terceiros fechados
+**O que checar:** n8n, pgAdmin, Grafana, Metabase, Supabase Studio self-hosted, Portainer e afins fora da internet pública, ou atrás de SSO/VPN, nunca com senha padrão.
+**Como provar:** varrer subdomínios e portas abertas → nenhum painel responde sem autenticação forte.
+**Fonte:** Ye et al., *Exposed by default* (2024). https://ieeexplore.ieee.org/abstract/document/10758308/
+
+### G234 · Bucket privado por padrão, sem listagem e com URL assinada `[UP]`
+**O que checar:** bucket de arquivo de usuário privado e sem listagem; acesso por URL assinada de expiração curta; só o de fato público (avatar) em bucket público separado. O P160 é a cota; este é a visibilidade.
+**Como provar:** listagem sem credencial (ou com a chave anon) → vazia ou negada; URL assinada de 1 h morre em 1 h.
+**Fonte:** Cable et al., *Stratosphere* (2021). https://dl.acm.org/doi/abs/10.1145/3471621.3473500
+
+### G235 · `security.txt` e canal de divulgação responsável
+**O que checar:** `/.well-known/security.txt` com contato e política, e um e-mail de segurança que alguém lê. ⚠️ No SPA, sirva como arquivo estático de verdade (`text/plain`), não o fallback do app.
+**Como provar:** `curl` → 200 em `text/plain`; um e-mail de teste é respondido.
+**Fonte:** Walshe & Simpson (2022). https://www.sciencedirect.com/science/article/pii/S0167404822003285

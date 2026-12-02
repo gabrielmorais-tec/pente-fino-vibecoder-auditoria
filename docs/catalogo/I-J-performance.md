@@ -47,3 +47,35 @@
 | J113 | Cache só com invalidação escrita antes | — | Escrever **quando** o cache invalida antes de ligar |
 | J114 | Transação de dinheiro curta | Tempo dentro do `for update` | Fazer o mínimo dentro do lock |
 | J115 | Escala conhecida | Limites do plano serverless e do banco | Saber onde quebra antes de quebrar |
+
+## I e J · Pesquisa acadêmica 2020–2026 (acrescentados na 1.4)
+
+### I240 · A imagem do LCP carrega primeiro
+**O que checar:** o elemento do LCP tem `fetchpriority="high"` ou preload e NUNCA `loading="lazy"`; origens críticas com `preconnect`. O "lazy em tudo" (I86) atrasa justamente o LCP.
+**Como provar:** no Lighthouse, a auditoria "LCP image was lazily loaded" não aparece.
+**Fonte:** Vepsäläinen et al. (2024). https://arxiv.org/abs/2412.07892
+
+### I241 · Sem vazamento de memória na SPA
+**O que checar:** listeners, `setInterval`, observers e assinaturas de realtime limpos quando o componente desmonta.
+**Como provar:** navegar 20× entre duas telas com DevTools → Memory → o heap volta ao patamar inicial depois do GC.
+**Fonte:** Shahoor et al., *LeakPair* (2023). https://ieeexplore.ieee.org/abstract/document/10298488/
+
+### I242 · HTTP/3 ligado na borda
+**O que checar:** a CDN serve HTTP/3 (QUIC) — ajuda principalmente em rede móvel instável.
+**Como provar:** DevTools → Network → coluna Protocol = `h3`.
+**Fonte:** Trevisan et al. (2021). https://ieeexplore.ieee.org/abstract/document/9501274/
+
+### J243 · Cold start medido e enxuto nas funções serverless
+**O que checar:** a primeira chamada de cada função crítica foi medida; imports pesados sob demanda; a função só tem o que usa.
+**Como provar:** p95 da primeira chamada após 15 min parada abaixo da meta (ex.: 1 s).
+**Fonte:** Golec et al. (CSUR 2024). https://dl.acm.org/doi/abs/10.1145/3700875
+
+### J244 · Timeouts do Postgres e saúde do banco
+**O que checar:** `statement_timeout` e `idle_in_transaction_session_timeout` definidos por role (anon e authenticated curtos); bloat e autovacuum das tabelas grandes acompanhados.
+**Como provar:** `select pg_sleep(30)` com a role da app → cortado; `pg_stat_user_tables` com autovacuum recente nas tabelas de volume.
+**Fonte:** Huang et al. (2023). https://link.springer.com/article/10.1007/s11432-021-3578-6
+
+### J245 · Teste de carga no fluxo crítico antes do lançamento
+**O que checar:** o fluxo principal (cadastro → ação principal → pagamento) passou por k6/Artillery com meta de p95 e taxa de erro. O J115 é conhecer o limite do plano; este é medir.
+**Como provar:** relatório com a carga esperada ×3, p95 na meta e erro < 1%.
+**Fonte:** Battista et al., *E2E-Loader* (2023). https://ieeexplore.ieee.org/abstract/document/10132223/

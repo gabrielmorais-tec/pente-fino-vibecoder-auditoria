@@ -83,3 +83,15 @@
 | O153 | Estrutura comercial que case com o ticket (low, médio e high ticket vendem diferente) |
 | O154 | Canal de aquisição definido (prospecção, indicação, influência) |
 | O155 | Fluxo de agentes por função no desenvolvimento (desenvolve, revisa, testa) |
+
+## N · Pesquisa acadêmica 2020–2026 (acrescentados na 1.4)
+
+### N238 · DAST e fuzzing de API no CI contra staging
+**O que checar:** a cada deploy em staging roda um scanner dinâmico (ZAP baseline ou Nuclei) e um fuzzer guiado pelo OpenAPI (Schemathesis ou RESTler); achado high bloqueia.
+**Como provar:** o job no CI com o relatório. Sabotagem: plantar um endpoint que devolve stack trace → o job falha.
+**Fonte:** Rangnau et al. (2020). https://ieeexplore.ieee.org/abstract/document/9233212/
+
+### N239 · Matriz de autorização testada automaticamente
+**O que checar:** um teste automático que, para cada rota × papel (anon, usuário A, usuário B, admin), confere o status esperado; rota nova sem linha na matriz falha o teste.
+**Como provar:** o teste no CI. Sabotagem: remover o check de dono de uma rota → o teste quebra.
+**Fonte:** Huang et al. (CCS 2024). https://dl.acm.org/doi/abs/10.1145/3658644.3690227

@@ -47,3 +47,15 @@
 ### H83 · Gates e dependências externas revisados
 **O risco:** um fornecedor trocado deixa para trás textos, gates e checagens apontando para o antigo.
 **Como consertar:** a cada troca de provedor, um item que cancela os gates antigos por escrito.
+
+## H · Pesquisa acadêmica 2020–2026 (acrescentados na 1.4)
+
+### H236 · Backup que o atacante (ou o agente) não consegue apagar, e restauração ensaiada
+**O que checar:** o backup usa credencial separada da produção, de preferência imutável (object lock/retenção); a restauração completa foi feita num banco limpo, com data registrada. O H74/H75 cobrem existir e ter cópia; este cobre sobreviver a uma credencial comprometida.
+**Como provar:** com a credencial de produção, tentar apagar o backup → negado; o registro da última restauração tem menos de 90 dias.
+**Fonte:** Bhatt (2026), caso PocketOS: uma chamada de API apagou o volume de produção e os backups juntos.
+
+### H237 · Modelo de ameaças de uma página por fluxo crítico
+**O que checar:** antes do lançamento, cada fluxo crítico (login, pagamento, upload, agente de IA) tem uma página com STRIDE: quem ataca, o que pode dar errado, qual ponto do catálogo cobre cada risco.
+**Como provar:** `threat-model.md` no repositório, com data.
+**Fonte:** Mauri & Damiani (2022). https://www.mdpi.com/1424-8220/22/17/6662
