@@ -91,7 +91,7 @@
 ### I267 · Web Push preso à sessão `[PWA]`
 **O que checar:** a inscrição de push é por navegador, ligada à sessão; o servidor só envia para sessão válida e apaga a inscrição no logout; o endpoint de inscrição tem proteção CSRF; `postMessage` de push nunca usa `"*"`; o texto da notificação não traz dado sensível (tela bloqueada); a chave privada VAPID só no servidor.
 **Como provar:** inscrever, deslogar e disparar um push → nada chega naquele navegador.
-**Fonte:** [artigo] Carboneri et al., *Push notifications in the wild* (ACSAC 2023): https://www.cs.uic.edu/~polakis/papers/carboneri-acsac23.pdf
+**Fonte:** [artigo] Carboneri et al., *When Push Comes to Shove: Empirical Analysis of Web Push Implementations in the Wild* (ACSAC '23): 18.566 sites medidos; push que continua depois do logout, inscrição sem anti-CSRF e *subscription sniffing* via `postMessage`. https://www.cs.uic.edu/~polakis/papers/carboneri-acsac23.pdf
 
 ### J251 · Política de RLS que não derruba o banco
 **O que checar:** as colunas usadas nas políticas têm índice; função na política chamada como `(select auth.uid())`, avaliada uma vez; a política declara `TO authenticated`; junção por linha reescrita como `in (select …)`.

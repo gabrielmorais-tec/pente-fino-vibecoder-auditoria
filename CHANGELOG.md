@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 · 02/12/2026
+Fontes consolidadas e auditadas:
+- **`docs/fontes/`**: o registro completo (124 fontes, com tipo, data, afirmação sustentada e limitações, mais as seções de correções, não relocalizadas e afirmações sem fonte) e o CSV das 86 buscas (1.702 resultados, 1.567 títulos).
+- Correções da reconferência aplicadas ao catálogo: A3 (282 de 444, no lugar do percentual derivado), C29 (99,77%/99,63% na AWS), B258 (forma exata dos 70,27% e 12,68%; Amft/Klivan), B214 (Ang et al., CSUR 2025), I267 (título correto: *When Push Comes to Shove*), E252 (ACSAC 2025; >90% aceitam os dois formatos), B257 (reclassificada como relato de usuário; fonte do rastreio = Mandrill via Piano).
+- Afirmações que estavam sem fonte, resolvidas: A203 ganhou a fonte do termo (Simon Willison, 16/06/2025 — conferida); B211 e B215 rebaixadas a prática recomendada onde a fonte não alcança; G67 reescrito pela semântica da RFC 7489; N146 reescrito no que as fontes sustentam.
+- README: seção "Base científica — e o que ela NÃO garante"; metodologia (07) reescrita com os números corrigidos do protocolo e a marcação de leitura parcial.
+
 ## 1.6.0 · 02/12/2026
 Rodada de calibração (revisão externa), sem ponto novo:
 - Modelo de evidência: prova heurística não vira ✅ sozinha; ponto com custo operacional é decisão do dono (benefício, custo, exceção, quem decidiu); fonte sustenta o risco, não a obrigação.

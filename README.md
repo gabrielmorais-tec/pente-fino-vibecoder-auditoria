@@ -19,6 +19,7 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 | 🎯 **[Pacotes por cenário](docs/pacotes/)** | Pagamentos, app com IA, Supabase, Cloudflare e SaaS multi-tenant: o que se aplica e que evidência coletar |
 | 🧾 **[Exemplo de relatório](exemplos/relatorio-exemplo.md)** | Uma auditoria inteira de um app **fictício**, do achado à prova de fechamento |
 | 🔗 **[Referências e ferramentas](docs/06-referencias-e-ferramentas.md)** | Mapa (parcial) para OWASP ASVS e API Top 10, e as ferramentas abertas que automatizam parte da prova |
+| 📚 **[Fontes e metodologia](docs/07-metodologia-das-fontes.md)** | As 124 fontes catalogadas uma a uma — tipo, data, a afirmação que cada uma sustenta, **limitações e correções** — e o CSV das 86 buscas |
 | 🧭 **[O método](docs/01-metodo.md)** | As 10 regras, as fases 0–7, a escala de severidade e os entregáveis |
 | 🔧 **[Padrões técnicos](docs/03-padroes-tecnicos.md)** | SQL de RLS/permissões, webhooks, SSRF, backup, rate limit, rito de migration |
 | 🔍 **[SonarQube](docs/04-sonarqube.md)** | Subir de graça, rodar e triar sem "zerar na marra" |
@@ -64,6 +65,12 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 4. **Brasil de verdade.** LGPD, Marco Civil, CDC e a Resolução nº 15/2024 da ANPD (3 dias úteis para comunicar incidente), com o modelo pronto.
 5. **Evidência com grau de confiança.** Cada ponto sai com resultado, evidência, ambiente (código, local, staging, produção), tipo de verificação e **limites da prova**. "Não verificado" é resposta honesta e aparece no placar.
 6. **Veredito GO / NO-GO** no fim, com o relatório e os erros do próprio auditor.
+
+## Base científica — e o que ela NÃO garante
+
+Os pontos 190–269 nasceram de uma varredura da literatura de 2020–2026 e das normas e documentações oficiais: **124 fontes catalogadas**, cada uma com tipo ([artigo], [norma], [doc oficial], [relato de indústria]), data de consulta, a afirmação exata que sustenta e as limitações — **inclusive** a lista do que ficou *sem* fonte conferida e das correções feitas na reconferência. Está tudo público: [o registro de fontes](docs/fontes/fontes-190-269.md), [o CSV das buscas](docs/fontes/artigos-google-academico.csv) e [o protocolo](docs/07-metodologia-das-fontes.md).
+
+**Leia isto antes de confiar:** não existe sistema "inhackeável", e este projeto não torna o seu. Uma fonte prova que o risco **existe** e foi medido em algum contexto — não que o controle dê imunidade. Um **GO** no fim da auditoria significa "os pontos aplicáveis foram verificados, com estas provas e estes limites, **nesta data**" — nunca "o sistema é seguro para sempre": classes novas de ataque surgem, dependências e configurações mudam amanhã. Segurança é processo contínuo; por isso o método termina em vigia (seção "Depois do lançamento"), e não em carimbo. Quem prometer 100% está vendendo outra coisa.
 
 ## ⚠️ Avisos
 

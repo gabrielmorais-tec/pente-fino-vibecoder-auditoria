@@ -208,7 +208,7 @@
 ### E252 · Cada endpoint aceita só o content-type que usa
 **O que checar:** endpoint que recebe JSON recusa `multipart/form-data` e `application/x-www-form-urlencoded` com 415, sem fallback de parser — é o desvio de parsing que engana o WAF (ele lê o corpo de um jeito, o framework de outro).
 **Como provar:** reenviar o mesmo payload como multipart e como urlencoded → 415 nos dois.
-**Fonte:** [artigo] Akhavani et al., *WAFFLED* (2025): 1.207 desvios confirmados em 5 WAFs. https://arxiv.org/pdf/2503.10846
+**Fonte:** [artigo] Akhavani et al., *WAFFLED* (ACSAC 2025; preprint arXiv:2503.10846): 1.207 desvios confirmados em 5 WAFs, e mais de 90% dos sites aceitavam os dois formatos sem distinção. https://arxiv.org/abs/2503.10846
 
 ### E253 · Header de identidade vindo do cliente é descartado no proxy
 **O que checar:** o proxy/Worker na frente da origem **sobrescreve** (não repassa) os headers em que a origem confia: `X-Forwarded-For`, `X-Real-IP`, `X-User-*`, `X-Tenant`, `X-Internal-*`, `CF-Connecting-IP` vindos do cliente; e remove headers internos da resposta.

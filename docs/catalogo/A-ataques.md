@@ -195,7 +195,7 @@
 ### A203 · "Trifeta letal" no agente `[IA]`
 **O que checar:** nenhum fluxo junta ao mesmo tempo (1) acesso a dado privado, (2) leitura de conteúdo não confiável e (3) canal de saída. Com as três, corte uma ou exija aprovação humana na saída.
 **Como provar:** tabela das ferramentas de cada agente com as 3 colunas → nenhuma linha com as três sem portão humano.
-**Fonte:** Debenedetti et al., *AgentDojo* (NeurIPS 2024); Zhan et al., *InjecAgent* (ACL 2024).
+**Fonte:** o nome do padrão: [relato de indústria] Simon Willison, *The lethal trifecta for AI agents* (16/06/2025): https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ · o risco medido: [artigo] Debenedetti et al., *AgentDojo* (NeurIPS 2024); Zhan et al., *InjecAgent* (ACL 2024).
 
 ### A204 · Ferramentas MCP e plugins de terceiros `[IA]`
 **O que checar:** servidores MCP e plugins (no produto E no dev) de fonte conhecida, fixados por versão, com a descrição das ferramentas revisada — a descrição é vetor de injeção (*tool poisoning*).

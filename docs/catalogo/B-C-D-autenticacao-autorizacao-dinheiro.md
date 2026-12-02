@@ -61,7 +61,7 @@
 **Como provar:** `select relname from pg_class … where not relrowsecurity` (query em `docs/03`).
 **Como consertar:** RLS em toda tabela; sem policy = deny total, **documentado** com `comment on table`.
 **Limites da prova:** "RLS ligada" não prova isolamento. Só marque ✅ depois de uma chamada autenticada, com dois usuários de teste, mostrar o acesso permitido aos próprios dados e negado aos do outro (A2, A15).
-**Canal lateral:** para dado muito sensível filtrado por chave não única, o TEMPO da consulta vaza se um valor existe e quantas vezes aparece (99,6% de acerto em Dar et al., SIGMOD 2023, https://www.cs.tau.ac.il/~mad/publications/sigmod2023-rls.pdf); nesse caso, prefira chave única ou isolamento.
+**Canal lateral:** para dado muito sensível filtrado por chave não única, o TEMPO da consulta vaza se um valor existe e quantas vezes aparece (acerto de 99,77% na mesma zona e 99,63% em zona remota, medido na AWS — Dar et al., SIGMOD 2023, https://www.cs.tau.ac.il/~mad/publications/sigmod2023-rls.pdf); nesse caso, prefira chave única ou isolamento.
 
 ### C30 · `SECURITY DEFINER` com `search_path` fixo
 **O risco:** função privilegiada que pode ser enganada por um schema malicioso.
@@ -197,7 +197,7 @@
 ### B211 · Reset, troca de senha e MFA novo derrubam as outras sessões
 **O que checar:** as três ações revogam todos os refresh tokens das outras sessões; sessão criada antes de ativar o MFA deixa de valer.
 **Como provar:** logar em dois navegadores, resetar a senha no primeiro → o segundo cai na próxima chamada.
-**Fonte:** Sudhodanan & Paverd (2022), "unexpired session"; Innocenti et al. (2021), https://link.springer.com/chapter/10.1007/978-3-030-80825-9_1
+**Fonte:** [artigo] Sudhodanan & Paverd (USENIX Sec 2022) e Innocenti et al. (2021), https://link.springer.com/chapter/10.1007/978-3-030-80825-9_1, sustentam o risco no reset; a revogação nas três ações é prática recomendada de gestão de sessão.
 
 ### B212 · Link de reset bem feito
 **O que checar:** uso único, expiração curta; o token não vaza por `Referer` (página com `Referrer-Policy: no-referrer` e sem script de terceiro) nem por analytics; resposta idêntica para e-mail existente e inexistente.
@@ -212,12 +212,12 @@
 ### B214 · MFA que não dá para pular
 **O que checar:** rota sensível confere NO SERVIDOR que a sessão passou pelo 2º fator (ex.: `aal2`), não só que está logada; "lembrar este dispositivo" tem prazo e revogação; desligar o MFA exige o próprio MFA.
 **Como provar:** logar só com a senha numa conta com MFA e chamar direto uma API sensível → recusada.
-**Fonte:** Wang et al., *Simple But Not Secure* (2024). https://arxiv.org/abs/2411.11551
+**Fonte:** [artigo] Ang, Chekole & Zhou, *Unveiling the Covert Vulnerabilities in Multi-Factor Authentication Protocols* (ACM Computing Surveys, 2025; preprint arXiv:2407.20459): protocolos de MFA têm vulnerabilidades sistemáticas além do fator em si.
 
 ### B215 · SMS como fator e SMS pumping
 **O que checar:** admin não usa SMS como 2º fator (TOTP ou passkey, por causa de SIM swap); envio de SMS com allowlist de país/prefixo e teto de custo diário. Diferente do Q164, que é frequência.
 **Como provar:** pedir código para número de país fora do público → recusado.
-**Fonte:** Lee et al. (SOUPS 2020). https://www.usenix.org/conference/soups2020/presentation/lee
+**Fonte:** [artigo] Lee et al. (SOUPS 2020), https://www.usenix.org/conference/soups2020/presentation/lee, sustenta o risco de SIM swap. A parte de *SMS pumping* (allowlist de país e teto de custo) é prática de indústria, sem fonte acadêmica conferida.
 
 ### B216 · JWT verificado direito
 **O que checar:** se a app verifica JWT por conta própria, o algoritmo é fixo (nada de `none` nem HS256↔RS256), `exp`, `iss` e `aud` conferidos, segredo HS256 longo e aleatório.
@@ -249,13 +249,13 @@
 ### B257 · Link com token fora do rastreio de clique e dos scanners de e-mail
 **O que checar:** e-mails com token (reset, magic link, convite, confirmação) saem **sem click tracking** do provedor de e-mail — o rastreio reescreve o link e faz o token passar pelo domínio de rastreio. O token só é consumido depois de ação explícita na página (POST, ou token no fragmento `#`): scanners corporativos "clicam" antes da pessoa.
 **Como provar:** enviar um reset para você mesmo → o `href` do HTML aponta direto para o teu domínio; um GET no link não consome o token.
-**Fonte:** [doc oficial] Supabase discussion #41618 (magic links consumidos por scanners): https://github.com/orgs/supabase/discussions/41618
+**Fonte:** [relato de indústria] discussão de usuário na comunidade do Supabase, #41618 (magic links consumidos por scanners; a solução proposta é o token no fragmento, atrás de um clique): https://github.com/orgs/supabase/discussions/41618 · [doc oficial] Piano/Mandrill (links de reset passando pela URL de rastreio): https://docs.piano.io/en/subscriptions/how-to-disable-mandrill-tracking-on-password-reset-emails
 **Diferença do B212:** o B212 é uso único, prazo e Referer; este é o caminho até a página.
 
 ### B258 · Recuperação de MFA que não rebaixa a segurança
 **O que checar:** perder o MFA não se resolve só com acesso ao e-mail; o suporte segue roteiro escrito e igual ao documentado; códigos de recuperação gerados na ativação, mostrados uma vez, de uso único; admin não aprova o reset da própria conta; nada de "desligar o MFA sozinho depois de N dias".
 **Como provar:** simular a perda numa conta de teste pelo fluxo público → só os códigos de recuperação ou o roteiro forte devolvem o acesso.
-**Fonte:** [artigo] Amft et al., *"We've Disabled MFA for You"* (CCS 2023): em 1.303 sites, o e-mail bastou em 70,27% das recuperações. https://arxiv.org/pdf/2306.09708
+**Fonte:** [artigo] Amft et al. (preprint; Klivan et al. na versão da CCS '23), *"We've Disabled MFA for You"*: de 1.303 sites avaliados, nas contas que os autores conseguiram recuperar, o acesso ao e-mail bastou em 26 casos (70,27%), e 12,68% dos sites devolveram o acesso mesmo dizendo que não o fariam. https://arxiv.org/abs/2306.09708
 
 ### B259 · Código TOTP de uso único dentro da janela
 **O que checar:** o mesmo código não é aceito duas vezes, nem dentro dos 30 s; tolerância de relógio ≤ ±1 passo; o segredo TOTP fica cifrado no servidor. Vale também quando o MFA é do provedor: o teste prova o comportamento.
