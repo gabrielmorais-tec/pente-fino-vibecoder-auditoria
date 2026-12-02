@@ -190,6 +190,7 @@
 ### G233 · Painéis de ferramentas de terceiros fechados
 **O que checar:** n8n, pgAdmin, Grafana, Metabase, Supabase Studio self-hosted, Portainer e afins fora da internet pública, ou atrás de SSO/VPN, nunca com senha padrão.
 **Como provar:** varrer subdomínios e portas abertas → nenhum painel responde sem autenticação forte.
+**Túneis de dev:** ngrok, LocalXpose e cloudflared expõem o serviço local na internet com URL pública — comum em tutorial de chatbot e teste de webhook. Um túnel esquecido aberto apontando para um Node-RED ou painel local sem senha é a mesma porta aberta. Pergunte à equipe que túneis usa e quando fecham.
 **Fonte:** Ye et al., *Exposed by default* (2024). https://ieeexplore.ieee.org/abstract/document/10758308/
 
 ### G234 · Bucket privado por padrão, sem listagem e com URL assinada `[UP]`

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 · 02/12/2026
+- Refinamento no G233: túneis de dev (ngrok, LocalXpose, cloudflared) esquecidos abertos contam como painel exposto.
+
 ## 1.5.0 · 02/12/2026
 - **24 pontos novos (269), da pesquisa por tecnologia da stack** (artigos + normas + documentação oficial): B257–B261 (link com token × click tracking e scanners, recuperação de MFA, replay de TOTP, SERVIDOR OAuth próprio, KYC só do servidor), C246–C248 e C250 (teto da Data API, UPDATE/DELETE sem filtro, SSRF via RPC do banco, cofre de segredos ilegível), D262–D264 (carência e titularidade do saque, iframe do PSP e escopo PCI 6.4.3/11.6.1, QR Pix do servidor), E252–E254 (um content-type por endpoint, headers de identidade no proxy, rota sem auth da plataforma), F249, F255–F256 (segredo na fila do pg_net, permissões do runtime, quarentena de dependência), H268–H269 (denial-of-wallet, plano comercial), I266–I267 (service worker, Web Push), J251 (RLS performática), K265 (política de segurança cibernética, Res. BCB 85/2021).
 - Tag nova `[PWA]`.
