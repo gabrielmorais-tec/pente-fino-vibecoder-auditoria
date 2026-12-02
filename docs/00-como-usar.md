@@ -5,10 +5,10 @@
 ### Claude Code (recomendado para quem tem o código local)
 ```bash
 # no projeto (vale só para ele)
-mkdir -p .claude/skills && cp -r caminho/para/pente-fino-vibecoder-auditoria/skill/pente-fino .claude/skills/
+mkdir -p .claude/skills && cp -r caminho/para/vibecoder-auditoria/skill/pente-fino .claude/skills/
 
 # ou para todos os projetos
-mkdir -p ~/.claude/skills && cp -r caminho/para/pente-fino-vibecoder-auditoria/skill/pente-fino ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r caminho/para/vibecoder-auditoria/skill/pente-fino ~/.claude/skills/
 ```
 A skill é ativada sozinha quando você fala de auditoria, segurança, performance, LGPD, lançamento… ou quando você pede diretamente.
 
