@@ -161,6 +161,13 @@ Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "pr
   ou local, para ponto que depende de config de produção, é ◐ até medir lá.
 - ❔ não verificado é resposta honesta (faltou acesso, ambiente ou tempo) e aparece
   no placar — nunca vira ✅ por omissão.
+- **Prova heurística não vira ✅ sozinha.** Olhar o heap depois do GC, ver `h3` ativo,
+  um teste de corrida que talvez não tenha corrido de verdade: são triagem. Registre o
+  método, as repetições e o que a heurística NÃO conclui.
+- **Ponto com custo operacional é DECISÃO do dono**, não portão automático: quarentena
+  de dependência, CSP em enforce, exigência de passkey, metas de performance. Registre
+  benefício, custo, exceção e quem decidiu. A fonte citada sustenta o RISCO existir;
+  não transforma a recomendação em obrigação universal.
 - **Documento que contradiz o vivo é achado** (🟡): a próxima pessoa — ou IA — decide
   pelo documento. Revisão só do repositório sem acesso ao ambiente classifica cada item
   como *confirmado no código*, *documentado mas não provado no ambiente*,

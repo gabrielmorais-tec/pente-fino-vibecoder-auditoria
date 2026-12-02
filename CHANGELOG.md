@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0 · 02/12/2026
+Rodada de calibração (revisão externa), sem ponto novo:
+- Modelo de evidência: prova heurística não vira ✅ sozinha; ponto com custo operacional é decisão do dono (benefício, custo, exceção, quem decidiu); fonte sustenta o risco, não a obrigação.
+- B187: `sessionStorage` reescrito como trade-off (reduz persistência; não protege de XSS), nunca equivalente a `HttpOnly`.
+- E254: a prova é "nenhum efeito sem a credencial própria", não "401 em tudo" (webhook, Basic e HMAC respondem diferente).
+- I241/I242 marcados como heurística/triagem; C248 amarrado à versão real do PostgREST/pg_net.
+- K265: escopo da Res. BCB 85/2021 explícito (obrigatória só para instituição autorizada) e link para a fonte oficial do BCB.
+- Nova página docs/07-metodologia-das-fontes.md; a 06-referencias aponta para ela.
+- F256: o trade-off da quarentena registrado (atrasa também a correção urgente).
+
 ## 1.5.1 · 02/12/2026
 - Refinamento no G233: túneis de dev (ngrok, LocalXpose, cloudflared) esquecidos abertos contam como painel exposto.
 

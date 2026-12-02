@@ -217,7 +217,7 @@
 
 ### E254 · Rota que desliga a autenticação da plataforma tem autenticação própria
 **O que checar:** toda função com o auth da plataforma desligado (ex.: `verify_jwt = false`) verifica sozinha assinatura, segredo ou JWT **antes** de qualquer efeito; a lista dessas rotas é revisada a cada release.
-**Como provar:** grep da lista (`verify_jwt = false`) e, para cada uma, uma chamada sem credencial → 401.
+**Como provar:** grep da lista (`verify_jwt = false`) e, para cada uma, uma chamada sem a credencial própria → **nenhum efeito**. A resposta certa varia por protocolo (401, 403, ou 2xx que descarta, como alguns webhooks exigem): o que se prova é que nada mudou no sistema.
 **Fonte:** [doc oficial] Supabase, *Securing Edge Functions*: https://supabase.com/docs/guides/functions/auth
 
 ### F249 · Segredo do cofre não vira texto legível no caminho

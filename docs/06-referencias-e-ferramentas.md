@@ -1,5 +1,7 @@
 # Referências e ferramentas
 
+> As fontes dos pontos 190–269 estão citadas **ponto a ponto** no [catálogo detalhado](02-catalogo.md), cada uma marcada por tipo ([artigo], [norma], [doc oficial], [relato de indústria]) e consultada em 02/12/2026. O protocolo da pesquisa está em [07-metodologia-das-fontes.md](07-metodologia-das-fontes.md). Uma fonte sustenta que o RISCO existe e importa; ela não transforma a recomendação em obrigação universal — o perfil do software e o dono decidem.
+
 > Parte do [Pente-fino Vibecoder](../README.md). Este mapa é de **referência e cobertura parcial**: ele ajuda a achar o que falta, mas não transforma o pente-fino numa certificação OWASP nem o contrário.
 
 ## 1. Mapa para o OWASP (por bloco, parcial)

@@ -58,11 +58,12 @@
 ### I241 · Sem vazamento de memória na SPA
 **O que checar:** listeners, `setInterval`, observers e assinaturas de realtime limpos quando o componente desmonta.
 **Como provar:** navegar 20× entre duas telas com DevTools → Memory → o heap volta ao patamar inicial depois do GC.
+**Limites da prova:** é heurística, não prova determinística de ausência de vazamento — registre o método, as repetições e o ambiente; um heap estável hoje não fecha o ponto para sempre.
 **Fonte:** Shahoor et al., *LeakPair* (2023). https://ieeexplore.ieee.org/abstract/document/10298488/
 
 ### I242 · HTTP/3 ligado na borda
 **O que checar:** a CDN serve HTTP/3 (QUIC) — ajuda principalmente em rede móvel instável.
-**Como provar:** DevTools → Network → coluna Protocol = `h3`.
+**Como provar:** DevTools → Network → coluna Protocol = `h3` — isso prova que está **ligado**; o ganho de performance se mede com e sem, em rede móvel (I102).
 **Fonte:** Trevisan et al. (2021). https://ieeexplore.ieee.org/abstract/document/9501274/
 
 ### J243 · Cold start medido e enxuto nas funções serverless

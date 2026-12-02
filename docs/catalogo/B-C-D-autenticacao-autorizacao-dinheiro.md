@@ -47,6 +47,7 @@
 **O risco:** tudo em `localStorage`/`sessionStorage` é legível por qualquer script da página. Um XSS (ou uma extensão maliciosa) leva o token de sessão e o dado pessoal guardado ali.
 **Como provar:** DevTools → Application → Local Storage e Session Storage: liste cada chave e o que ela guarda. Nenhuma pode ter CPF, telefone, endereço ou segredo. Se o token de sessão estiver ali, confira os controles que tornam isso aceitável: CSP (E55), expiração curta do JWT e rotação com detecção de reuso do refresh token.
 **Como consertar:** em SPA sem backend próprio, token em web storage é o padrão (Supabase, Firebase): prefira `sessionStorage`, deixe "lembrar de mim" opcional e ponha CSP. Com backend próprio, cookie `HttpOnly` (B188). Dado pessoal fica no servidor e é buscado quando precisa.
+⚠️ `sessionStorage` reduz a **persistência**, não é defesa contra XSS: enquanto a página está aberta, qualquer script nela lê o token. Documente a escolha como trade-off com controles compensatórios (CSP, JWT curto, rotação com detecção de reuso) — nunca como equivalente ao cookie `HttpOnly`.
 **Limites da prova:** a lista de chaves de hoje não impede uma chave nova amanhã; um teste que falha com chave fora da allowlist fecha isso.
 
 ### B188 · Cookie de sessão HttpOnly + Secure + SameSite
@@ -286,6 +287,7 @@
 **O que checar:** `anon` e `authenticated` sem `EXECUTE` em `net.http_get`, `net.http_post`, `http(...)` nem em função sua que recebe URL e as chama. ⚠️ Upgrade de major pode **reconceder** o EXECUTE: re-meça depois de todo upgrade (e ponha na vigia).
 **Como provar:** `select has_function_privilege('anon','net.http_post(text,jsonb,jsonb,integer)','execute')` → false; chamar via `/rpc/` uma função que busca URL com `http://169.254.169.254/` → recusado.
 **Fonte:** [doc oficial] Supabase KB (revoke de `pg_net` desfeito em upgrade): https://supabase.com/kb/troubleshooting/revoking-access-to-pg_net-objects-has-no-effect · [relato] SSRF via extensão `http` por RPC: https://github.com/orgs/supabase/discussions/38690
+**Nota:** amarre a prova à versão real do PostgREST/pg_net do projeto (assinaturas de função mudam entre versões); a chamada ativa com URL interna roda só em staging autorizado.
 
 ### C250 · Cofre de segredos ilegível pelos roles da API
 **O que checar:** nenhum role de API lê `vault.secrets` nem `vault.decrypted_secrets`; segredo só sai por função `SECURITY DEFINER` com EXECUTE restrito ao serviço.

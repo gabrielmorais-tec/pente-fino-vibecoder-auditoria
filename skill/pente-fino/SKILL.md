@@ -170,6 +170,13 @@ Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "pr
   ou local, para ponto que depende de config de produção, é ◐ até medir lá.
 - ❔ não verificado é resposta honesta (faltou acesso, ambiente ou tempo) e aparece
   no placar — nunca vira ✅ por omissão.
+- **Prova heurística não vira ✅ sozinha.** Olhar o heap depois do GC, ver `h3` ativo,
+  um teste de corrida que talvez não tenha corrido de verdade: são triagem. Registre o
+  método, as repetições e o que a heurística NÃO conclui.
+- **Ponto com custo operacional é DECISÃO do dono**, não portão automático: quarentena
+  de dependência, CSP em enforce, exigência de passkey, metas de performance. Registre
+  benefício, custo, exceção e quem decidiu. A fonte citada sustenta o RISCO existir;
+  não transforma a recomendação em obrigação universal.
 - **Documento que contradiz o vivo é achado** (🟡): a próxima pessoa — ou IA — decide
   pelo documento. Revisão só do repositório sem acesso ao ambiente classifica cada item
   como *confirmado no código*, *documentado mas não provado no ambiente*,
@@ -251,7 +258,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 26. Limites do provedor de auth configurados (tentativas, envios de e-mail, signup).
 27. Verificação de e-mail antes de liberar ação sensível.
 28. Contas de teste: sem senha fixa no código; **nenhuma com papel admin em produção**.
-187. **Token e dado pessoal no armazenamento do navegador** — nada de CPF, telefone, endereço ou segredo em `localStorage`/`sessionStorage`; token de sessão em web storage é o padrão de SPA (Supabase, Firebase) e só é aceitável com **CSP forte** (E55), JWT curto e rotação do refresh token; prefira `sessionStorage` (morre com a aba) e "lembrar de mim" opcional. *DevTools → Application: liste as chaves e o que cada uma guarda.*
+187. **Token e dado pessoal no armazenamento do navegador** — nada de CPF, telefone, endereço ou segredo em `localStorage`/`sessionStorage`; token de sessão em web storage é o padrão de SPA (Supabase, Firebase) e só é aceitável com **CSP forte** (E55), JWT curto e rotação do refresh token; prefira `sessionStorage` (reduz a persistência; ⚠️ NÃO protege de XSS: script na página lê igual) e "lembrar de mim" opcional — decisão documentada como trade-off, nunca equivalente a cookie `HttpOnly` (B188). *DevTools → Application: liste as chaves e o que cada uma guarda.*
 188. **Cookie de sessão `HttpOnly` + `Secure` + `SameSite`** — se a autenticação for por cookie, o JavaScript não o lê e ele não viaja em HTTP; se for por header (Bearer), N/A com o motivo. *DevTools → Application → Cookies: as colunas HttpOnly e Secure marcadas.*
 210. **Pre-hijacking de conta** — conta com senha só usável depois de verificar o e-mail; login social com o mesmo e-mail não mescla em conta não verificada; troca de e-mail pendente cai no reset; não verificadas expiram. *Cadastrar o e-mail da vítima sem verificar; ela entra com Google → o atacante não mantém acesso.*
 211. **Reset, troca de senha e MFA novo derrubam as outras sessões** — revogam todos os refresh tokens; sessão anterior ao MFA deixa de valer. *Dois navegadores; reset num → o outro cai na próxima chamada.*
@@ -327,7 +334,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 225. **Retry com backoff + jitter e circuit breaker** — integração externa repete só o idempotente, com backoff exponencial; após N falhas o circuito abre e a app degrada com aviso (E56 cobre só o timeout). *Mock de 503 do provedor → sem loop de retry, sem conexões presas.*
 252. **Um content-type por endpoint** — endpoint que recebe JSON recusa `multipart/form-data` e `x-www-form-urlencoded` com 415, sem fallback de parser — é o desvio de parsing que engana o WAF. *O mesmo payload como multipart e como urlencoded → 415 nos dois.*
 253. **Header de identidade do cliente morre no proxy** — o proxy/Worker SOBRESCREVE `X-Forwarded-For`, `X-Real-IP`, `X-User-*`, `X-Internal-*` e `CF-Connecting-IP` vindos do cliente, e remove headers internos da resposta. *Mandar `X-User-Id: admin` e `X-Forwarded-For: 127.0.0.1` → o log da origem mostra o IP real e nenhum header forjado.* (Irmão do A190, aplicado a identidade.)
-254. **Rota sem o auth da plataforma tem auth próprio** — toda função com a verificação da plataforma desligada (ex.: `verify_jwt = false`) confere sozinha assinatura, segredo ou JWT ANTES de qualquer efeito; a lista dessas rotas é revisada. *Grep da lista + uma chamada sem credencial em cada → 401.*
+254. **Rota sem o auth da plataforma tem auth próprio** — toda função com a verificação da plataforma desligada (ex.: `verify_jwt = false`) confere sozinha assinatura, segredo ou JWT ANTES de qualquer efeito; a lista dessas rotas é revisada. *Grep da lista + uma chamada sem a credencial própria em cada → NENHUM efeito (a resposta certa varia: 401, 403 ou 2xx que descarta, conforme o protocolo do provedor).*
 
 ### F. Segredos, dependências e cadeia de suprimento
 57. Segredos só em env/secret store, nunca no código; código sem fallback de segredo hardcoded.
@@ -348,7 +355,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 231. **Container e IaC** `[SELF]` — imagem mínima e atualizada, processo não-root, imagem escaneada; Terraform/K8s com scanner e limite de recurso. *`trivy image` sem CRITICAL; `whoami` no container ≠ root.*
 249. **Segredo do cofre não vira texto legível no caminho** — segredo lido para HTTP de dentro do banco não fica legível em `net.http_request_queue.headers`, no comando de `cron.job`, em `cron.job_run_details` nem no log de statements — e os roles da API NÃO leem essas tabelas. *`has_table_privilege('authenticated','net.http_request_queue','select')` = false; `select command from cron.job` sem token.*
 255. **Runtime com permissão fina** `[SELF]` — sem `-A`/`--allow-all`, `--allow-run` ou `--allow-ffi`; `--allow-read`/`--allow-write` restritos a caminhos, sem symlink para fora. *O comando de start não tem `-A`; `find <pasta> -type l` não sai da pasta.*
-256. **Quarentena de dependência nova** — o gerenciador não instala versão publicada há menos de 1 dia (`minimumReleaseAge` no pnpm, `min-release-age` no npm); exceções listadas e justificadas. *Instalar uma versão publicada hoje → bloqueado.* (F227 é lockfile e scripts; este é a janela de quarentena.)
+256. **Quarentena de dependência nova** — o gerenciador não instala versão publicada há menos de 1 dia (`minimumReleaseAge` no pnpm, `min-release-age` no npm); exceções listadas e justificadas. *Instalar uma versão publicada hoje → bloqueado.* (F227 é lockfile e scripts; este é a janela.) Trade-off: atrasa também a correção urgente — registre a exceção e quem decide.
 
 ### G. Infra, TLS, DNS, e-mail
 65. **HTTPS/TLS em tudo**: TLS ≥ 1.2, Full (strict), Always-HTTPS, HSTS.
@@ -405,8 +412,8 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 102. **Medir em celular lento e rede fraca** (Lighthouse mobile + throttling) e **RUM** (velocidade dos usuários reais).
 103. Metas: LCP < 2,5 s, TBT < 300 ms (INP < 200 ms), CLS < 0,1, peso inicial < 500 KB, requisições iniciais < 50.
 240. **A imagem do LCP carrega primeiro** — o elemento do LCP com `fetchpriority="high"`/preload e NUNCA `loading="lazy"`; `preconnect` nas origens críticas (o "lazy em tudo" do I86 atrasa justamente o LCP). *Lighthouse sem "LCP image was lazily loaded".*
-241. **Sem vazamento de memória na SPA** — listener, `setInterval`, observer e assinatura de realtime limpos no desmonte. *20 navegações entre duas telas com o Memory aberto → o heap volta após o GC.*
-242. **HTTP/3 na borda** — QUIC ligado na CDN (ajuda principalmente em rede móvel instável). *DevTools → Network → Protocol = `h3`.*
+241. **Sem vazamento de memória na SPA** — listener, `setInterval`, observer e assinatura de realtime limpos no desmonte. *20 navegações com o Memory aberto → o heap volta após o GC (heurística: registre método e repetições, não é prova determinística).*
+242. **HTTP/3 na borda** — QUIC ligado na CDN (ajuda principalmente em rede móvel instável). *DevTools → Protocol = `h3` diz que está LIGADO; se o ponto importa, meça o ganho com e sem (I102).*
 266. **Service worker auditado** `[PWA]` — `importScripts` só de origem fixa aprovada (nunca montado com query string ou storage); o `/sw.js` sai com CSP própria (`script-src 'self'`); nada sensível no Cache API; SW antigo desregistrado; o logout apaga os caches do usuário. *`curl -I /sw.js` → CSP presente; Cache Storage sem dado do usuário depois do logout.*
 267. **Web Push preso à sessão** `[PWA]` — inscrição guardada por navegador e ligada à sessão; o logout apaga a inscrição e o servidor para de enviar; endpoint de inscrição com CSRF; texto da notificação sem dado sensível (aparece na tela bloqueada); a chave VAPID privada só no servidor. *Inscrever, deslogar e disparar → nada chega naquele navegador.*
 
@@ -443,7 +450,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 126. Inventário de terceiros: o que cada pixel/analytics/chat coleta, e se carrega antes do consentimento `[MKT]`.
 127. Criptografia de dados sensíveis: em trânsito (TLS), em repouso (disco do provedor), credenciais com hash; dado proibido/desnecessário = não guardar.
 128. Auditoria de conformidade periódica (LGPD, CDC, Marco Civil, políticas internas) com data.
-265. **Política de segurança cibernética escrita** `[PAG]` `[BR]` — aprovada pela direção, com objetivos, controles, classificação de dados, critério de incidente relevante e registro de incidentes (Res. BCB 85/2021 para instituição de pagamento autorizada; referência de mercado para as demais). *O documento com data e versão + o registro de incidentes.*
+265. **Política de segurança cibernética escrita** `[PAG]` `[BR]` — aprovada pela direção, com objetivos, controles, classificação de dados, critério de incidente relevante e registro de incidentes (Res. BCB 85/2021: obrigatória SÓ para instituição autorizada pelo BCB; para as demais é referência — nunca a apresente como obrigação legal de todo app). *O documento com data e versão + o registro de incidentes.*
 
 ### L. Consumidor, CDC e confiança `[B2C]` (e quase sempre também B2B)
 129. **Termos de Uso** publicados e datados; aceite registrado.

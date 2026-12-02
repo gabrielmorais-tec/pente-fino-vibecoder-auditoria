@@ -67,4 +67,5 @@
 ### K265 · Política de segurança cibernética escrita `[PAG]` `[BR]`
 **O que checar:** existe uma política aprovada pela direção com objetivos, controles, classificação de dados, critérios de incidente relevante e registro de incidentes. Para instituição de pagamento autorizada pelo BCB é obrigatória (Res. BCB 85/2021, art. 3º); para as demais é a referência de mercado.
 **Como provar:** o documento com data e versão + o registro de incidentes com causa e impacto.
-**Fonte:** [norma] Resolução BCB nº 85/2021: https://www.normasbrasil.com.br/norma/resolucao-85-2021_412501.html
+**Fonte:** [norma] Resolução BCB nº 85/2021 (fonte oficial): https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=85
+**Escopo:** obrigatória para instituição de pagamento **autorizada** pelo BCB. Para quem não é regulado, é referência de boa prática — não a apresente como obrigação legal.
