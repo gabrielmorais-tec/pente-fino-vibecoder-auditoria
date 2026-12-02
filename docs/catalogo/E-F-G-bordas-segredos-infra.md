@@ -201,3 +201,36 @@
 **O que checar:** `/.well-known/security.txt` com contato e política, e um e-mail de segurança que alguém lê. ⚠️ No SPA, sirva como arquivo estático de verdade (`text/plain`), não o fallback do app.
 **Como provar:** `curl` → 200 em `text/plain`; um e-mail de teste é respondido.
 **Fonte:** Walshe & Simpson (2022). https://www.sciencedirect.com/science/article/pii/S0167404822003285
+
+## E e F · Pesquisa por tecnologia da stack (acrescentados na 1.5)
+
+### E252 · Cada endpoint aceita só o content-type que usa
+**O que checar:** endpoint que recebe JSON recusa `multipart/form-data` e `application/x-www-form-urlencoded` com 415, sem fallback de parser — é o desvio de parsing que engana o WAF (ele lê o corpo de um jeito, o framework de outro).
+**Como provar:** reenviar o mesmo payload como multipart e como urlencoded → 415 nos dois.
+**Fonte:** [artigo] Akhavani et al., *WAFFLED* (2025): 1.207 desvios confirmados em 5 WAFs. https://arxiv.org/pdf/2503.10846
+
+### E253 · Header de identidade vindo do cliente é descartado no proxy
+**O que checar:** o proxy/Worker na frente da origem **sobrescreve** (não repassa) os headers em que a origem confia: `X-Forwarded-For`, `X-Real-IP`, `X-User-*`, `X-Tenant`, `X-Internal-*`, `CF-Connecting-IP` vindos do cliente; e remove headers internos da resposta.
+**Como provar:** mandar `X-User-Id: admin` e `X-Forwarded-For: 127.0.0.1` → o log da origem mostra o IP real e nenhum header forjado.
+**Fonte:** [doc oficial] Cloudflare Workers, security headers: https://developers.cloudflare.com/workers/examples/security-headers/ (o mesmo mecanismo do A190, aplicado a identidade).
+
+### E254 · Rota que desliga a autenticação da plataforma tem autenticação própria
+**O que checar:** toda função com o auth da plataforma desligado (ex.: `verify_jwt = false`) verifica sozinha assinatura, segredo ou JWT **antes** de qualquer efeito; a lista dessas rotas é revisada a cada release.
+**Como provar:** grep da lista (`verify_jwt = false`) e, para cada uma, uma chamada sem credencial → 401.
+**Fonte:** [doc oficial] Supabase, *Securing Edge Functions*: https://supabase.com/docs/guides/functions/auth
+
+### F249 · Segredo do cofre não vira texto legível no caminho
+**O que checar:** segredo lido do cofre para chamar HTTP de dentro do banco não fica legível em `net.http_request_queue.headers`, no comando de `cron.job`, em `cron.job_run_details` nem no log de statements — e os roles da API **não leem** essas tabelas.
+**Como provar:** `has_table_privilege('authenticated','net.http_request_queue','select')` → false; `select command from cron.job` → nenhum token em claro.
+**Fonte:** [doc oficial] Supabase KB (o valor decifrado vai para a coluna `headers` da fila do pg_net): https://supabase.com/kb/troubleshooting/database-roles-can-read-request-headers-queued-by-pg_net
+
+### F255 · Runtime com permissão fina `[SELF]`
+**O que checar:** onde você controla as flags do Deno (ou Node com `--permission`): sem `-A`/`--allow-all`, `--allow-run`, `--allow-ffi`; `--allow-read`/`--allow-write` restritos a caminhos, sem symlink para fora. Em edge gerenciada, isso é do provedor.
+**Como provar:** o comando de start não tem `-A`; `find <pasta-permitida> -type l` não aponta para fora.
+**Fonte:** [artigo] AlHamdan & Staicu, *Welcome to Jurassic Park: Security Risks in Deno* (NDSS 2025): https://www.ndss-symposium.org/wp-content/uploads/2025-284-paper.pdf
+
+### F256 · Quarentena de dependência nova (cooldown)
+**O que checar:** o gerenciador não instala versão publicada há menos de 1 dia (`minimumReleaseAge` no pnpm, `min-release-age` no npm); exceções listadas e justificadas. Os grandes ataques de 2025 (debug/chalk, Shai-Hulud) foram removidos do registro em horas.
+**Como provar:** `pnpm-workspace.yaml` com `minimumReleaseAge`; instalar uma versão publicada hoje → bloqueado.
+**Fonte:** [doc oficial] pnpm, *Mitigating supply chain attacks*: https://pnpm.io/supply-chain-security
+**Diferença do F227:** o F227 é lockfile e scripts; este é a janela de quarentena.

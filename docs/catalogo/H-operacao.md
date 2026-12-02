@@ -59,3 +59,15 @@
 **O que checar:** antes do lançamento, cada fluxo crítico (login, pagamento, upload, agente de IA) tem uma página com STRIDE: quem ataca, o que pode dar errado, qual ponto do catálogo cobre cada risco.
 **Como provar:** `threat-model.md` no repositório, com data.
 **Fonte:** Mauri & Damiani (2022). https://www.mdpi.com/1424-8220/22/17/6662
+
+## H · Pesquisa por tecnologia da stack (acrescentados na 1.5)
+
+### H268 · Teto de gasto em todo serviço cobrado por uso
+**O que checar:** IA, serverless, SMS, e-mail e banco têm limite de gasto **no painel do provedor** (hard cap ou alerta) e chave separada por ambiente. O Q163 limita por usuário; este protege a conta inteira, inclusive contra chave vazada (*denial-of-wallet*).
+**Como provar:** print do limite configurado em cada provedor + um alerta de teste disparado.
+**Fonte:** [artigo] Kelly et al., *Denial of Wallet* (2021), https://arxiv.org/abs/2104.08031
+
+### H269 · O plano de cada provedor permite uso comercial
+**O que checar:** hospedagem, banco, e-mail e IA num plano cujos termos permitem uso comercial e o volume esperado — evita suspensão em produção.
+**Como provar:** tabela "provedor → plano → cláusula de uso comercial → link".
+**Fonte:** [doc oficial] Vercel, *Fair Use Guidelines* (Hobby é pessoal e não comercial): https://vercel.com/docs/limits/fair-use-guidelines

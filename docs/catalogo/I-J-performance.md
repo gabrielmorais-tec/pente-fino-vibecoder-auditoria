@@ -79,3 +79,20 @@
 **O que checar:** o fluxo principal (cadastro → ação principal → pagamento) passou por k6/Artillery com meta de p95 e taxa de erro. O J115 é conhecer o limite do plano; este é medir.
 **Como provar:** relatório com a carga esperada ×3, p95 na meta e erro < 1%.
 **Fonte:** Battista et al., *E2E-Loader* (2023). https://ieeexplore.ieee.org/abstract/document/10132223/
+
+## I e J · Pesquisa por tecnologia da stack (acrescentados na 1.5)
+
+### I266 · Service worker auditado `[PWA]`
+**O que checar:** `importScripts` só de origens fixas aprovadas, nunca montado com query string, `location` ou storage; o arquivo do SW sai com CSP própria (`script-src 'self'`); nada sensível no Cache API (o SW e a página o compartilham); sem `registration.update()` em `install`/`activate`; SW antigo desregistrado; o logout apaga os caches com dado do usuário.
+**Como provar:** `curl -I /sw.js` → CSP presente; DevTools → Cache Storage depois do logout → nada do usuário.
+**Fonte:** [artigo] Subramani et al., *SoK: Workerounds* (2022): só 0,8% dos SWs medidos tinham `script-src`. https://par.nsf.gov/servlets/purl/10354099
+
+### I267 · Web Push preso à sessão `[PWA]`
+**O que checar:** a inscrição de push é por navegador, ligada à sessão; o servidor só envia para sessão válida e apaga a inscrição no logout; o endpoint de inscrição tem proteção CSRF; `postMessage` de push nunca usa `"*"`; o texto da notificação não traz dado sensível (tela bloqueada); a chave privada VAPID só no servidor.
+**Como provar:** inscrever, deslogar e disparar um push → nada chega naquele navegador.
+**Fonte:** [artigo] Carboneri et al., *Push notifications in the wild* (ACSAC 2023): https://www.cs.uic.edu/~polakis/papers/carboneri-acsac23.pdf
+
+### J251 · Política de RLS que não derruba o banco
+**O que checar:** as colunas usadas nas políticas têm índice; função na política chamada como `(select auth.uid())`, avaliada uma vez; a política declara `TO authenticated`; junção por linha reescrita como `in (select …)`.
+**Como provar:** `set role authenticated; set request.jwt.claims …; explain analyze select …` → "Rows Removed by Filter" baixo e o tempo na meta.
+**Fonte:** [doc oficial] Supabase, *RLS performance*: https://supabase.com/docs/guides/database/postgres/row-level-security-performance

@@ -61,3 +61,10 @@
 | L138 | Deixar claro onde usa IA `[IA]` | O usuário sabe quando fala com IA e o que acontece com os dados |
 | L139 | Link para sair da lista de e-mails `[MKT]` | Em toda comunicação de marketing |
 | L140 | Canal de contato funcionando | Mande um e-mail de teste e veja chegar |
+
+## K · Pesquisa por tecnologia da stack (acrescentado na 1.5)
+
+### K265 · Política de segurança cibernética escrita `[PAG]` `[BR]`
+**O que checar:** existe uma política aprovada pela direção com objetivos, controles, classificação de dados, critérios de incidente relevante e registro de incidentes. Para instituição de pagamento autorizada pelo BCB é obrigatória (Res. BCB 85/2021, art. 3º); para as demais é a referência de mercado.
+**Como provar:** o documento com data e versão + o registro de incidentes com causa e impacto.
+**Fonte:** [norma] Resolução BCB nº 85/2021: https://www.normasbrasil.com.br/norma/resolucao-85-2021_412501.html
