@@ -17,6 +17,8 @@
 | 11 | Superfície exposta: schemas da API, views, GraphQL, funções de extensão (`net.http_post`) | C180 | `Accept-Profile` em cada schema não exposto → recusado; `has_function_privilege('anon', …)` nas extensões |
 | 12 | `user_metadata` nunca decide papel ou tenant | C181 | grep em policies e funções; o usuário muda o próprio metadata → nada muda |
 | 13 | 2FA na conta da Supabase (e exigido na organização) | F184 | a tela Account → Security, datada |
+| 14 | Onde o `supabase-js` guarda a sessão | B187, E55 | por padrão é `localStorage` (o refresh token sobrevive ao fechar o navegador). Prefira um `storage` próprio com `sessionStorage` e "lembrar de mim" opcional, **e** ponha CSP |
+| 15 | Só variáveis públicas com prefixo público | F186 | `VITE_SUPABASE_URL` e a chave publicável, sim; `service_role`, nunca |
 
 **A regra que mais pesa:** "RLS ligada" não é prova. Só marque o isolamento como ✅ depois de uma chamada autenticada, com dois usuários de teste, mostrar o permitido e o negado (C29).
 

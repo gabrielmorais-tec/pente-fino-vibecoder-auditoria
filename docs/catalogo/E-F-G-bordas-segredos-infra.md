@@ -50,6 +50,11 @@
 **Como provar:** `grep` por `fetch(` sem `AbortSignal.timeout`/wrapper.
 **Como consertar:** um wrapper único com timeout + guarda no CI contra `fetch` cru.
 
+### E185 · Source maps fora de produção
+**O risco:** com o `.map` publicado, qualquer um abre o DevTools e lê o código-fonte original, com comentários, nomes e a lógica de autorização do front.
+**Como provar:** `curl` no `.js` de produção → nenhum `sourceMappingURL`; `curl` em `<arquivo>.js.map` → 404. No CI, depois do build: zero arquivos `.map` na pasta publicada.
+**Como consertar:** `build.sourcemap: false` (Vite), `productionBrowserSourceMaps: false` (Next). Se precisar de map para rastrear erro, gere `hidden` e envie-o ao serviço de erros, sem publicar.
+
 ## F · Segredos, dependências e cadeia de suprimento
 
 ### F57 · Segredos só em env/secret store
@@ -82,6 +87,11 @@
 **O risco:** quem toma a conta do provedor (git, hospedagem, banco, DNS/CDN, e-mail, pagamento) não precisa de nenhuma falha no teu app: troca o DNS, lê o banco, publica outro código.
 **Como provar:** a tela de segurança de cada conta, datada, mostrando 2FA ativo (de preferência exigido na organização). Na lista de tokens de API: escopo mínimo e "último uso" recente; token parado há mais de 90 dias ou com permissões demais é achado.
 **Como consertar:** 2FA por aplicativo ou chave física em todas; códigos de recuperação guardados fora do e-mail; tokens velhos revogados, os vivos com escopo por zona/projeto (F58) e expiração.
+
+### F186 · Prefixo público nunca em segredo
+**O risco:** `VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`, `PUBLIC_` e `REACT_APP_` existem para mandar a variável ao **navegador**. Uma IA que "resolve" um erro de variável indefinida acrescentando o prefixo publica o segredo.
+**Como provar:** liste toda variável com prefixo público no código e nos `.env*`. Cada uma é URL, chave publicável ou chave pública; nome com SECRET, SERVICE, PRIVATE, TOKEN ou PASSWORD reprova. Confira também o bundle (A3).
+**Como consertar:** segredo só no ambiente do servidor (Vercel/Netlify sem o prefixo, secrets das funções). Um teste com a allowlist das variáveis públicas falha quando aparece uma nova.
 
 ## G · Infra, TLS, DNS, e-mail
 

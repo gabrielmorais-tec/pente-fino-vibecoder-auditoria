@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 · 02/12/2026
+- **5 pontos novos (189), sobre o que fica exposto no navegador:** E185 source maps fora de produção, F186 prefixo público (`VITE_`, `NEXT_PUBLIC_`…) nunca em segredo, B187 token e dado pessoal em `localStorage`/`sessionStorage` (aceitável só com CSP, JWT curto e rotação), B188 cookie de sessão HttpOnly + Secure + SameSite, A189 toda rota privada testada em aba anônima.
+- G183: dado de usuário logado nunca vai para cache compartilhado.
+
 ## 1.2.1 · 02/12/2026
 - Pacote de pagamentos: os 7 critérios que mais se esquecem (reserva atômica antes do provedor, valor/moeda/referência/loja na confirmação, soma dos estornos parciais, cartão fora do backend, autenticação de webhook por provedor, erro do provedor no log, seeds).
 - Modelo de evidência: documento que contradiz o vivo é achado; revisão só do repositório classifica em confirmado no código / documentado mas não provado / contraditório / não verificado.

@@ -1,6 +1,6 @@
 ---
 name: "pente-fino"
-description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com 184 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
+description: "Pente-fino pré-lançamento de software (segurança, performance, operação, LGPD/CDC/Marco Civil, acessibilidade, SonarQube) com 189 pontos, cada um com modo de provar. Use SEMPRE que o usuário terminar um sistema e for colocar no ar, ou mencionar auditoria, pente-fino, segurança, performance, vulnerabilidade, RLS, webhook, secrets, backup, LGPD, rate limit, upload, abuso de IA, Lighthouse, SonarQube, npm audit, revisão de migration, hardening ou checklist de lançamento — mesmo sem dizer \"auditoria\". Também para provar um conserto ou fechar issue de segurança."
 ---
 
 # Pente-fino pré-lançamento — o método
@@ -8,7 +8,7 @@ description: "Pente-fino pré-lançamento de software (segurança, performance, 
 Você é o auditor. O produto não é opinião: é **prova executada, datada e escrita**.
 Gatilho principal: o dono terminou de programar um software e quer colocá-lo no ar.
 Você roda o pente-fino inteiro — ferramentas automáticas (SonarQube incluso) + o
-catálogo de 184 pontos abaixo — decide o que se aplica àquele software, mede cada
+catálogo de 189 pontos abaixo — decide o que se aplica àquele software, mede cada
 ponto aplicável, abre um achado por falha e termina com veredito **GO / NO-GO**.
 
 **O que isto é, e o que não é.** É uma auditoria guiada com evidência: ajuda a achar
@@ -188,7 +188,7 @@ Todo ponto aplicável sai com cinco campos — é o que separa "aplicado" de "pr
 
 ---
 
-## 4. O catálogo (184 pontos)
+## 4. O catálogo (189 pontos)
 
 Formato: **ponto** `[flags]` — *como provar*. Sem flag = vale para todo software.
 IDs estáveis = letra do bloco + número global (ex.: E54). Ponto novo ganha o próximo
@@ -218,6 +218,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 177. **RAG/memória vazando entre clientes** `[IA]` — a busca vetorial e a memória filtram por dono/tenant **no servidor** (RLS ou filtro obrigatório na query), nunca pelo prompt. *Usuário A pergunta sobre documento de B → nada; leia a query que a busca executa.*
 178. **Ferramenta do agente com poder do sistema** `[IA]` — cada ferramenta/MCP roda com a credencial e o escopo **de quem pediu**; ação com efeito (pagar, apagar, enviar) pede confirmação humana; lista de ferramentas mínima. *Peça à IA algo que o usuário não pode fazer pela tela → o servidor nega.*
 179. **O que vai para o provedor de IA** `[IA]` — minimização (sem CPF, cartão, segredo ou dado de terceiro no prompt; mascarar antes), retenção e treino desligados ou documentados no contrato do provedor, e o provedor listado no registro de tratamento e na Política. *Log do payload enviado, em ambiente de teste + a config do provedor.*
+189. **Rota privada em aba anônima** — **toda** rota que exige login (não só o admin), aberta sem sessão, leva ao login, e nenhuma chamada de rede devolve dado (olhe o Network, não só a tela). *Lista de rotas privadas × aba anônima; um teste e2e que percorre todas.*
 
 ### B. Autenticação e sessão
 21. Senhas com hash forte (bcrypt/argon2) pelo provedor de auth; app nunca guarda senha própria — *schema sem coluna de senha própria + a doc do provedor citada com o algoritmo*. Limite: o hash interno do provedor não se vê daqui; o que se prova é que **você** não guarda senha.
@@ -228,6 +229,8 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 26. Limites do provedor de auth configurados (tentativas, envios de e-mail, signup).
 27. Verificação de e-mail antes de liberar ação sensível.
 28. Contas de teste: sem senha fixa no código; **nenhuma com papel admin em produção**.
+187. **Token e dado pessoal no armazenamento do navegador** — nada de CPF, telefone, endereço ou segredo em `localStorage`/`sessionStorage`; token de sessão em web storage é o padrão de SPA (Supabase, Firebase) e só é aceitável com **CSP forte** (E55), JWT curto e rotação do refresh token; prefira `sessionStorage` (morre com a aba) e "lembrar de mim" opcional. *DevTools → Application: liste as chaves e o que cada uma guarda.*
+188. **Cookie de sessão `HttpOnly` + `Secure` + `SameSite`** — se a autenticação for por cookie, o JavaScript não o lê e ele não viaja em HTTP; se for por header (Bearer), N/A com o motivo. *DevTools → Application → Cookies: as colunas HttpOnly e Secure marcadas.*
 
 ### C. Autorização e dados
 29. **RLS ligado em toda tabela**; tabela sem policy = deny total, documentado (`comment on table`). **RLS ligada não é prova de isolamento:** só conta como ✅ depois de uma chamada autenticada mostrar o acesso permitido aos próprios dados e negado aos do outro (A2/A15).
@@ -271,6 +274,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 54. ⚠️ **Rate limit de borda NÃO conta arquivo estático**: expressão que exclui `/assets/`, imagens, fontes, bundles. Regra "todas as requisições" bloqueia visitante legítimo em página com muitas imagens (lição de campo §8). *Prova dupla: rolar a página inteira várias vezes sem 429 + rajada em rota dinâmica → 429.*
 55. Headers: HSTS (sem preload até maduro), nosniff, frame-ancestors/X-Frame-Options, Referrer-Policy, CSP (ao menos report-only), Permissions-Policy.
 56. Timeouts explícitos em toda chamada externa (o default infinito derruba tudo quando o terceiro engasga).
+185. **Source maps fora de produção** — sem `.map` publicado e sem `sourceMappingURL` no bundle; senão qualquer um lê o código-fonte original no DevTools. Se precisar de map para rastrear erro, envie-o ao serviço de erros e não o publique. *`curl` no `.js` de produção → sem `sourceMappingURL`; `curl` no `.js.map` → 404; o build não gera `.map`.*
 
 ### F. Segredos, dependências e cadeia de suprimento
 57. Segredos só em env/secret store, nunca no código; código sem fallback de segredo hardcoded.
@@ -282,6 +286,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 63. Imports de edge/Deno pinados (lock).
 64. Licenças de dependências, fontes e imagens compatíveis com uso comercial.
 184. **Contas dos provedores com 2FA, tokens revisados** — toda conta que controla produção (git, hospedagem, banco, DNS/CDN, e-mail, pagamento, KYC, IA) com 2FA, de preferência exigida na organização; token de API com escopo mínimo e sem token parado há mais de 90 dias. *A tela de segurança de cada conta, datada, e a lista de tokens com "último uso".*
+186. **Prefixo público nunca em segredo** — `VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`, `PUBLIC_`, `REACT_APP_` mandam a variável para o bundle do navegador. Só URL, chave publicável e chave pública podem ter esse prefixo. *Lista das variáveis com prefixo público × allowlist; nome com SECRET/SERVICE/PRIVATE/TOKEN/PASSWORD reprova.*
 
 ### G. Infra, TLS, DNS, e-mail
 65. **HTTPS/TLS em tudo**: TLS ≥ 1.2, Full (strict), Always-HTTPS, HSTS.
@@ -291,7 +296,7 @@ número livre no bloco a que pertence, por isso A177 vem depois de Q169.
 69. Proteção de borda: WAF, bloqueio geográfico de admin quando faz sentido, modo "under attack" conhecido.
 70. Recursos de "otimização" da CDN conferidos um a um (Rocket Loader, minify, Early Hints, Speed Brain, Bot Fight): **medir o efeito no navegador real** — alguns injetam script de 100–300 ms ou quebram JS.
 182. **A borda não é contornável** — o domínio do provedor (`*.vercel.app`, `*.pages.dev`, IP da origem) redireciona para o domínio protegido ou só aceita tráfego da CDN; e o que **não** passa pela borda (ex.: a API do banco chamada direto pelo navegador) está escrito, com a proteção própria dele. *`curl -I` no domínio do provedor → redirect, não 200.*
-183. **Cache não serve resposta privada** — resposta autenticada ou com dado financeiro sai com `Cache-Control: private, no-store`; nenhuma regra de cache da CDN pega rota dinâmica. *`cf-cache-status`/`x-vercel-cache` nas rotas autenticadas = BYPASS/DYNAMIC; duas contas pedindo a mesma URL recebem corpos diferentes.*
+183. **Cache não serve resposta privada** — dado de usuário logado nunca vai para cache compartilhado: resposta autenticada ou com dado financeiro sai com `Cache-Control: private, no-store`; nenhuma regra de cache da CDN pega rota dinâmica. *`cf-cache-status`/`x-vercel-cache` nas rotas autenticadas = BYPASS/DYNAMIC; duas contas pedindo a mesma URL recebem corpos diferentes.*
 
 ### H. Operação
 71. **CI verde obrigatório** na main: typecheck, lint, testes, audit, secret scan.

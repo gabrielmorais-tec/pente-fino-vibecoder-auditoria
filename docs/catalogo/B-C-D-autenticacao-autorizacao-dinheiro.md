@@ -43,6 +43,16 @@
 **Como provar:** `select count(*) from profiles where role = 'admin'` e confira quem é cada um.
 **Como consertar:** testes rodam num banco próprio (stack local); conta de teste em produção, se existir, é usuário comum. Veja a lição de campo do e2e.
 
+### B187 · Token e dado pessoal no armazenamento do navegador
+**O risco:** tudo em `localStorage`/`sessionStorage` é legível por qualquer script da página. Um XSS (ou uma extensão maliciosa) leva o token de sessão e o dado pessoal guardado ali.
+**Como provar:** DevTools → Application → Local Storage e Session Storage: liste cada chave e o que ela guarda. Nenhuma pode ter CPF, telefone, endereço ou segredo. Se o token de sessão estiver ali, confira os controles que tornam isso aceitável: CSP (E55), expiração curta do JWT e rotação com detecção de reuso do refresh token.
+**Como consertar:** em SPA sem backend próprio, token em web storage é o padrão (Supabase, Firebase): prefira `sessionStorage`, deixe "lembrar de mim" opcional e ponha CSP. Com backend próprio, cookie `HttpOnly` (B188). Dado pessoal fica no servidor e é buscado quando precisa.
+**Limites da prova:** a lista de chaves de hoje não impede uma chave nova amanhã; um teste que falha com chave fora da allowlist fecha isso.
+
+### B188 · Cookie de sessão HttpOnly + Secure + SameSite
+**Como provar:** DevTools → Application → Cookies: o cookie de sessão tem HttpOnly (o JavaScript não lê), Secure (só HTTPS) e SameSite (A16). `document.cookie` no console não mostra o token.
+**Como consertar:** configure os três atributos no servidor que emite o cookie. Se a autenticação for 100% por header (Bearer), o ponto é N/A, e você escreve por quê.
+
 ## C · Autorização e dados
 
 ### C29 · RLS ligado em toda tabela

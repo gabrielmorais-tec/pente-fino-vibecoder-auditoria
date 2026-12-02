@@ -119,3 +119,8 @@
 **O risco:** CPF, cartão, segredo ou dado de terceiro no prompt viram dado tratado por mais uma empresa, às vezes retido ou usado para treino.
 **Como provar:** em ambiente de teste, registre o payload exatamente como sai para o provedor; confira a configuração de retenção/treino da conta e o contrato (DPA).
 **Como consertar:** mascarar antes de enviar; mandar só o necessário; retenção/treino desligados quando o provedor permitir; provedor listado no registro de tratamento (K) e na Política de Privacidade.
+
+### A189 · Rota privada em aba anônima
+**O risco:** o login protege o painel, mas uma rota esquecida (relatório, exportação, página de detalhe) abre sem sessão, ou a tela esconde e a API entrega.
+**Como provar:** liste **todas** as rotas que exigem login (o arquivo de rotas é a fonte). Numa aba anônima, abra cada uma: vai para o login, e no Network nenhuma chamada devolve dado. Automatize num e2e que percorre a lista inteira.
+**Como consertar:** guarda de rota única para tudo que é privado + a proteção de verdade no servidor (RLS, auth na função). A guarda do front é conveniência; quem protege é o servidor (A2).

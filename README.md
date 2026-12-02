@@ -1,6 +1,6 @@
 # Pente-fino Vibecoder: auditoria de segurança e performance antes de pôr no ar
 
-**184 pontos que todo software precisa passar antes de ir para produção, cada um com o jeito de PROVAR, e não só de "achar que está ok".**
+**189 pontos que todo software precisa passar antes de ir para produção, cada um com o jeito de PROVAR, e não só de "achar que está ok".**
 
 > **Um guia aberto para ajudar quem constrói com IA a encontrar riscos antes do lançamento e a produzir evidência.** Não é certificação, não é pentest profissional e não é parecer jurídico. Um GO aqui quer dizer "os pontos aplicáveis foram verificados, com estas provas e estes limites", e não "o sistema é seguro".
 
@@ -15,7 +15,7 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 | | |
 |---|---|
 | 🧠 **[`skill/pente-fino/SKILL.md`](skill/pente-fino/SKILL.md)** | A skill completa: o método, o catálogo e as lições de campo. É o arquivo que a IA lê. |
-| 📋 **[Catálogo detalhado](docs/02-catalogo.md)** | Os 184 pontos em 17 blocos, cada um com **o risco, como provar e como consertar** |
+| 📋 **[Catálogo detalhado](docs/02-catalogo.md)** | Os 189 pontos em 17 blocos, cada um com **o risco, como provar e como consertar** |
 | 🎯 **[Pacotes por cenário](docs/pacotes/)** | Pagamentos, app com IA, Supabase, Cloudflare e SaaS multi-tenant: o que se aplica e que evidência coletar |
 | 🧾 **[Exemplo de relatório](exemplos/relatorio-exemplo.md)** | Uma auditoria inteira de um app **fictício**, do achado à prova de fechamento |
 | 🔗 **[Referências e ferramentas](docs/06-referencias-e-ferramentas.md)** | Mapa (parcial) para OWASP ASVS e API Top 10, e as ferramentas abertas que automatizam parte da prova |
@@ -30,10 +30,10 @@ Funciona como **skill** para o Claude (Claude Code e claude.ai) e como **guia** 
 | | Bloco | Exemplos |
 |---|---|---|
 | **A** | Ataques | `/admin` pela URL, IDOR, chave no front, preço alterado, webhook falso, cupom ×100, prompt injection, XSS, SSRF, RAG vazando entre clientes |
-| **B** | Autenticação | MFA no admin, alerta de troca de senha, expiração de sessão, conta de teste que é admin |
+| **B** | Autenticação | MFA no admin, alerta de troca de senha, expiração de sessão, conta de teste que é admin, token e dado pessoal no `localStorage`, cookie HttpOnly |
 | **C** | Autorização e dados | RLS em toda tabela (e provada com dois usuários), `SECURITY DEFINER`, superfície exposta da API, claim editável pelo usuário, trilha de auditoria |
 | **D** | Dinheiro | Livro-razão imutável, corrida no saque, idempotência, máquina de estados, eventos fora de ordem, reconciliação com o provedor, escopo PCI |
-| **E** | Bordas | Webhook assinado, CORS, rate limit em camadas (sem bloquear imagem!), headers, timeouts |
+| **E** | Bordas | Webhook assinado, CORS, rate limit em camadas (sem bloquear imagem!), headers, timeouts, source maps fora de produção |
 | **F** | Segredos e dependências | Secret scanner que falha de verdade, rotação provada, `audit` no CI, **2FA em toda conta de provedor** |
 | **G** | Infra | TLS, CAA, DNSSEC, SPF/DKIM/DMARC, preview fora do Google, borda não contornável, cache sem resposta privada |
 | **H** | Operação | Backup fora do PC + restauração ensaiada, runbook, plano de incidentes, crons |
